@@ -329,6 +329,9 @@ def test_parity_sample_public():
  fixture=json.loads((ROOT/'tests/fixtures/web-2026-10-26.json').read_text())
  assert sample['threads']==threads.shape_threads(fixture['data'][:20]) and len(sample['threads'])==10
  for path in list((ROOT/'public').iterdir())+[ROOT/'README.md',ROOT/'DEPLOY.md']:
+  if path.suffix=='.ico':
+   assert KEY.encode() not in path.read_bytes()
+   continue
   text=path.read_text()
   assert '\u2013' not in text and '\u2014' not in text
   assert not re.search(r'(?<![\w/])(?:@[A-Za-z0-9_]+|/?u/[A-Za-z0-9_-]+)',text)
