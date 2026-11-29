@@ -39,6 +39,7 @@ let sample = fallback, markdown = fallback.markdown, submitted = false;
 function render(d, message) {
   $('result').hidden = false;
   markdown = d.markdown || '';
+  $('copy').disabled = $('download').disabled = !markdown.trim();
   $('markdown').textContent = markdown;
   $('title').textContent = d.title || 'Your page';
   $('message').textContent = message || d.message || (d.cached ? 'Ready, from a saved conversion.' : 'Ready to copy or save.');
@@ -71,10 +72,12 @@ $('form').onsubmit = async event => {
   finally {$('convert').disabled = false;}
 };
 $('copy').onclick = async () => {
+  if (!markdown.trim()) return;
   try {await navigator.clipboard.writeText(markdown); $('message').textContent = 'Copied.';}
   catch (_) {$('message').textContent = 'Select the text below and copy it with your keyboard.';}
 };
 $('download').onclick = () => {
+  if (!markdown.trim()) return;
   const url = URL.createObjectURL(new Blob([markdown], {type:'text/markdown;charset=utf-8'}));
   const a = document.createElement('a'); a.href = url; a.download = 'page.md'; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
