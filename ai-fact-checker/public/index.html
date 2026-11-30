@@ -46,7 +46,7 @@ $("#f").onsubmit = async ev => {
   if ($("#wiki").checked) q.set("wiki", "1");
   $("#out").textContent = "Searching, this takes about 10 to 15 seconds. With X enabled, allow up to 40 seconds.";
   let r, d;
-  try { r = await fetch("/api/check?" + q); d = await r.json(); } catch (e) { $("#out").innerHTML = "<p class=err>Network error.</p>"; return; }
+  try { r = await fetch("/api/check?" + q); d = await r.json(); } catch (e) { $("#out").innerHTML = "<p class=err>Could not connect. Try again in a minute.</p>"; return; }
   if (!r.ok) { $("#out").innerHTML = `<p class=err>${esc(d.error)}</p>` + (d.sample === "/sample.json" ? '<p><a href="/sample.json">Saved sample run</a></p>' : ""); return; }
   render(d);
 };
