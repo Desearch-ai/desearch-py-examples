@@ -26,7 +26,7 @@ body{font:16px/1.6 system-ui,sans-serif;max-width:900px;margin:3rem auto;padding
 const $=id=>document.getElementById(id);
 let sample={sample:true,accounts:[]};
 function render(data,message){
- $('status').textContent=message || (data.sample ? 'EXAMPLE data: saved snapshot, not current statistics.' : data.cached ? 'Saved result, up to 24 hours old.' : 'Lookup complete.');
+ $('status').textContent=message || (!(data.accounts || []).length ? 'No public accounts returned. Try another handle.' : data.sample ? 'EXAMPLE data: saved snapshot, not current statistics.' : data.cached ? 'Saved result, up to 24 hours old.' : 'Lookup complete.');
  $('results').replaceChildren();
  for(const a of data.accounts || []){
   const section=document.createElement('section');
