@@ -96,8 +96,12 @@ async function run(kind) {
    if(kind === 'search') renderResults(data); else renderAnswer(data);
    $('status').textContent = (data.cached ? 'From cache. ' : '') + 'Cost $' + data.cost_usd_this_request;
   } else { $('status').textContent = data.error || 'Request failed.'; }
- } catch(error) { $('status').textContent = 'Network error.'; }
- $('go').disabled = false; $('ans').disabled = false;
+ } catch(error) {
+  if(kind === 'search') { $('results').replaceChildren(); last = null; }
+  $('answer').replaceChildren();
+  $('status').textContent = 'Could not connect. Try again in a minute.';
+ }
+ $('go').disabled = false; $('ans').disabled = !last;
 }
 $('f').addEventListener('submit', e => { e.preventDefault(); run('search'); });
 $('ans').addEventListener('click', () => run('answer'));
