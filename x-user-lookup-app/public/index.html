@@ -60,7 +60,7 @@ $('form').onsubmit=async event=>{
   if(data.limits)$('limits').textContent=`Limits: ${data.limits.per_ip} lookups per 10 minutes, ${data.limits.per_ip_day} per day per network`;
   if(!response.ok)throw Error(data.error || 'Lookup failed. Try again later.');
   render(data);$('status').textContent=data.cached?'Cached: yes. Result up to 15 minutes old.':'Lookup complete. Cached: no.';
- }catch(error){if(run===generation){clear();$('status').textContent=error.name==='AbortError'?'Lookup timed out. Try again later.':error.message;}}
+ }catch(error){if(run===generation){clear();$('status').textContent=error.name==='AbortError'?'Lookup timed out. Try again later.':error instanceof TypeError?'Could not connect. Try again in a minute.':error.message;}}
  finally{clearTimeout(timer);$('submit').disabled=false;}
 };
 sample();
