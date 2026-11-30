@@ -371,7 +371,7 @@ def test_copy_secrets_config_and_buckets(monkeypatch):
     for service in (demo(),demo(live=False),demo(client=Mock(search=Mock(side_effect=RuntimeError(KEY))))):
         assert KEY not in str(service.handle({'prompt':'example'},'203.0.113.1'))
     for path in (root/'public').iterdir():
-        assert KEY not in path.read_text()
+        assert KEY.encode() not in path.read_bytes()
 
 
 @pytest.mark.parametrize('live_value',[None,'0','true','yes','1'])
