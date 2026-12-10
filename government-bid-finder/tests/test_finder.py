@@ -109,6 +109,22 @@ Description: Sewer Repairs
     assert bool(open_notices([row], NOW)) is is_open
 
 
+def test_qa_deadline_for_bid_submissions_is_revised():
+    body = """Organization: City of Philadelphia
+State: PA
+Bid Number: TEST-01
+Description: Sewer Repairs
+Proposal Due Date: December 9, 2026 at 5:00 PM EST
+Addendum #1
+The deadline for bid submissions was extended to December 18, 2026 at 10:00 AM EST.
+"""
+    row = parse_notice("https://phila.gov/bids/test", body, "", "sewer", "PA", STATES)
+    assert row.deadline.text == "December 18, 2026 at 10:00 AM EST"
+    assert row.changed
+    assert row.revision == 1
+    assert open_notices([row], NOW) == [row]
+
+
 def test_only_the_submission_deadline_is_revised():
     row = parse(
         "Questions Submission Deadline: December 4, 2026\n"

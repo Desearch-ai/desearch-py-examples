@@ -77,10 +77,12 @@ BEFORE_DATE = re.compile(
 REVISION = re.compile(
     r"\b(?:addendum|amendment)\s*(?:no\.?\s*|#\s*)?(\d+)\b", re.IGNORECASE,
 )
+SUBMISSION_ITEM = r"(?:bid|proposal|response|quote|quotation)"
 DUE_SUBJECT = (
     r"(?:bids? |proposals? |submission |responses? |quotes? |quotations? )?"
     r"(?:due date|deadline|closing date|bid opening(?: date)?)\b"
-    r"(?: for (?:(?:submitting|receiving|receipt of) )?(?:bids|proposals|responses|quotes|quotations)\b)?"
+    rf"(?: for (?:{SUBMISSION_ITEM} submissions?|"
+    rf"(?:(?:submitting|receiving|receipt of) )?{SUBMISSION_ITEM}s)\b)?"
 )
 OTHER_DEADLINE = re.compile(
     r"\b(?:questions?|inquir(?:y|ies)|clarifications?|rfis?|pre[- ]?bid|pre[- ]?proposal|site visit)"
