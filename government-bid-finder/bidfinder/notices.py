@@ -30,8 +30,9 @@ LABELS = {
     "number": r"(?:(?:bid|solicitation|rfp|ifb|rfq|event|procurement|project)(?: id| number| no\.?| #))",
     "due": r"(?:(?:bid|proposal|response|submission|quotation|quote)s? (?:due(?: date)?|deadline|closing(?: date)?)|"
            r"(?:bid )?closing date(?:/time)?|close date|due date(?:/time)?|response deadline|submission deadline|"
-           r"bid opening date(?:/time)?|(?:bid )?open(?:ing)? date and time|bids? (?:will be )?(?:received|accepted) (?:until|by)|"
+           r"bids? (?:will be )?(?:received|accepted) (?:until|by)|"
            r"(?:bids?|proposals?) (?:must be )?(?:received|submitted) (?:until|by|no later than)|due (?:on|by))",
+    "opening": r"(?:bid opening date(?:/time)?|(?:bid )?open(?:ing)? date and time)",
     "meeting": r"(?:pre[- ]?bid|pre[- ]?proposal)(?: (?:conference|meeting|walkthrough|walk-through|site visit))",
     "scope": r"(?:scope(?: of (?:work|services))?|project (?:description|summary)|bulletin desc(?:ription)?|work description)",
     "contact": r"(?:contact(?: (?:url|link|page|information|info))?|bid contact|procurement contact|info contact)",
@@ -79,7 +80,7 @@ CHANGED_DUE = re.compile(
     r"\b(?:(?:revised|new|updated) (?:bid |proposal |submission |response )?"
     r"(?:due date|deadline|closing date|bid opening(?: date)?)|"
     r"(?:due date|deadline|closing date|bid opening(?: date)?)\b[^.!?\n]{0,70}?"
-    r"\b(?:extended|changed|moved|rescheduled)\s+(?:to|until))\s*[:–-]?\s*", re.IGNORECASE,
+    r"\b(?:extended|changed|moved|rescheduled)\s+(?P<direction>to|until|from))\s*[:–-]?\s*", re.IGNORECASE,
 )
 CLOSED = re.compile(r"^(?:closed|cancel(?:l)?ed|awarded|withdrawn|expired|pending award)\b", re.IGNORECASE)
 URL = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
@@ -221,16 +222,28 @@ def read_deadline(value, zone_name):
     return Deadline(value[start:end].strip(), instant, day)
 
 
+def stated_deadline(text, label, zone):
+    value = field(text, label)
+    if not value:
+        match = re.search(LABELS[label], text, re.IGNORECASE)
+        value = trim_fields(text[match.end():].split("\n", 1)[0]) if match else ""
+    return read_deadline(value, zone)
+
+
 def deadlines(text, zone):
-    original = field(text, "due")
-    if not original:
-        match = re.search(LABELS["due"], text, re.IGNORECASE)
-        original = trim_fields(text[match.end():].split("\n")[0]) if match else ""
-    due = read_deadline(original, zone)
+    submission_due = stated_deadline(text, "due", zone)
+    due = submission_due or stated_deadline(text, "opening", zone)
     revised = []
     # Numbered addenda supersede an earlier revision even if they shorten the deadline.
     for match in CHANGED_DUE.finditer(text):
+        if submission_due and re.search(r"\bbid opening\b", match[0], re.IGNORECASE):
+            continue
         segment = text[match.end():].split("\n", 1)[0].strip()
+        if (match["direction"] or "").lower() == "from":
+            dates = re.split(r"\bto\b", segment, maxsplit=1, flags=re.IGNORECASE)
+            if len(dates) != 2:
+                continue
+            segment = dates[1]
         newer = read_deadline(trim_fields(segment), zone)
         if newer:
             previous = list(REVISION.finditer(text[:match.start()]))

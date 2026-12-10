@@ -50,6 +50,32 @@ The deadline has been moved to December 9, 2026 at 10 a.m.
     assert open_notices([original, reopened, expired_revision], NOW) == []
 
 
+@pytest.mark.parametrize(('content', 'expected', 'revised', 'is_open'), [
+    (
+        ('Bid Opening Date: December 18, 2026 at 10:00 AM EST\n'
+         'Proposal Due Date: December 9, 2026 at 5:00 PM EST'),
+        'December 9, 2026 at 5:00 PM EST', False, False,
+    ),
+    (
+        ('Proposal Due Date: December 9, 2026 at 5:00 PM EST\n'
+         'Addendum #1\n'
+         'The deadline was extended from December 9, 2026 at 5:00 PM EST '
+         'to December 18, 2026 at 10:00 AM EST.'),
+        'December 18, 2026 at 10:00 AM EST', True, True,
+    ),
+])
+def test_qa_deadline_fixtures(content, expected, revised, is_open):
+    prefix = '''Agency: City of Sample, New York
+Title: Janitorial Services
+Solicitation Number: B-11
+Status: Open
+'''
+    row = parse_notice('https://sample.ny.gov/bids/11', prefix + content, '', 'janitorial', 'NY', STATES)
+    assert row.deadline.text == expected
+    assert row.changed is revised
+    assert bool(open_notices([row], NOW)) is is_open
+
+
 def test_scope_contact_and_meeting_can_be_absent():
     row = parse(NOTICE.split("Pre Bid Conference:")[0] + "Contact: Clerk, 555-0100\n")
     assert row.scope == row.contact == row.meeting == ""
