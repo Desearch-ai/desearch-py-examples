@@ -76,6 +76,52 @@ Status: Open
     assert bool(open_notices([row], NOW)) is is_open
 
 
+@pytest.mark.parametrize(('content', 'expected', 'is_open'), [
+    (
+        ('Proposal Due Date: December 18, 2026 at 5:00 PM EST\n'
+         'Addendum #1\n'
+         'The deadline for submitting questions was extended from December 4, 2026 to December 8, 2026.\n'
+         'The proposal submission deadline is unchanged.'),
+        'December 18, 2026 at 5:00 PM EST', True,
+    ),
+    (
+        ('Bid Opening Date: 12/22/2026 10:30:00 AM\n'
+         'Bid Type: CLOSED\n'
+         'This is an invitation-only bid.'),
+        '12/22/2026 10:30:00 AM', False,
+    ),
+    (
+        ('Bid Opening Date: 12/22/2026 10:30:00 AM\n'
+         'Status: Open\n'
+         'Bid Type: CLOSED'),
+        '12/22/2026 10:30:00 AM', False,
+    ),
+])
+def test_qa_questions_deadline_and_bid_eligibility(content, expected, is_open):
+    prefix = '''Organization: City of Philadelphia
+State: PA
+Bid Number: TEST-01
+Description: Sewer Repairs
+'''
+    row = parse_notice('https://phila.gov/bids/test-01', prefix + content, '', 'sewer', 'PA', STATES)
+    assert row.deadline.text == expected
+    assert not row.changed
+    assert bool(open_notices([row], NOW)) is is_open
+
+
+def test_only_the_submission_deadline_is_revised():
+    row = parse(
+        "Questions Submission Deadline: December 4, 2026\n"
+        + NOTICE
+        + "\nAddendum #1\nThe deadline for receiving bids was extended to December 18, 2026.\n"
+        "Addendum #2\nRevised due date for questions: December 8, 2026.\n"
+        "Questions deadline was moved to December 9, 2026."
+    )
+    assert row.deadline.text == "December 18, 2026"
+    assert row.changed
+    assert row.revision == 1
+
+
 def test_scope_contact_and_meeting_can_be_absent():
     row = parse(NOTICE.split("Pre Bid Conference:")[0] + "Contact: Clerk, 555-0100\n")
     assert row.scope == row.contact == row.meeting == ""

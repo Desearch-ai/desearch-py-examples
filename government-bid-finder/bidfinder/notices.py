@@ -37,10 +37,11 @@ LABELS = {
     "scope": r"(?:scope(?: of (?:work|services))?|project (?:description|summary)|bulletin desc(?:ription)?|work description)",
     "contact": r"(?:contact(?: (?:url|link|page|information|info))?|bid contact|procurement contact|info contact)",
     "status": r"(?:bid status|solicitation status|status)",
+    "bid_type": r"bid type",
 }
 EXTRA_LABELS = (
     r"(?:purchaser|department|location|fiscal year|type code|allow electronic quote|alternate id|"
-    r"required date|available date|bid type|informal bid flag|purchase method|ship to|bill to|"
+    r"required date|available date|informal bid flag|purchase method|ship to|bill to|"
     r"attachments?|category|publication date|posted date|special requirements|related documents|"
     r"addendum|amendment|bid opening|bid tabulation|questions deadline)"
 )
@@ -76,13 +77,23 @@ BEFORE_DATE = re.compile(
 REVISION = re.compile(
     r"\b(?:addendum|amendment)\s*(?:no\.?\s*|#\s*)?(\d+)\b", re.IGNORECASE,
 )
+DUE_SUBJECT = (
+    r"(?:bids? |proposals? |submission |responses? |quotes? |quotations? )?"
+    r"(?:due date|deadline|closing date|bid opening(?: date)?)\b"
+    r"(?: for (?:(?:submitting|receiving|receipt of) )?(?:bids|proposals|responses|quotes|quotations)\b)?"
+)
+OTHER_DEADLINE = re.compile(
+    r"\b(?:questions?|inquir(?:y|ies)|clarifications?|rfis?|pre[- ]?bid|pre[- ]?proposal|site visit)"
+    r"(?: (?:and answers|submission|submittal|response|meeting|conference|is|are|was|were))*[ \t]*$", re.IGNORECASE,
+)
 CHANGED_DUE = re.compile(
-    r"\b(?:(?:revised|new|updated) (?:bid |proposal |submission |response )?"
-    r"(?:due date|deadline|closing date|bid opening(?: date)?)|"
-    r"(?:due date|deadline|closing date|bid opening(?: date)?)\b[^.!?\n]{0,70}?"
-    r"\b(?:extended|changed|moved|rescheduled)\s+(?P<direction>to|until|from))\s*[:–-]?\s*", re.IGNORECASE,
+    rf"\b(?:(?:revised|new|updated) {DUE_SUBJECT}|"
+    rf"{DUE_SUBJECT}[ \t]+(?:(?:is|was|has been|had been|will be) )?"
+    r"(?:extended|changed|moved|rescheduled)\s+(?P<direction>to|until|from))"
+    r"(?![ \t]+for\b)[ \t]*[:–-]?[ \t]*", re.IGNORECASE,
 )
 CLOSED = re.compile(r"^(?:closed|cancel(?:l)?ed|awarded|withdrawn|expired|pending award)\b", re.IGNORECASE)
+INVITATION_ONLY = re.compile(r"^invitation[- ]only\b", re.IGNORECASE)
 URL = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
 
 
@@ -223,11 +234,22 @@ def read_deadline(value, zone_name):
 
 
 def stated_deadline(text, label, zone):
-    value = field(text, label)
-    if not value:
-        match = re.search(LABELS[label], text, re.IGNORECASE)
-        value = trim_fields(text[match.end():].split("\n", 1)[0]) if match else ""
-    return read_deadline(value, zone)
+    pattern = rf"(?<![\w-]){LABELS[label]}\b(?:[ \t]*:[ \t]*\n?|[ \t]*\n)?"
+    for match in re.finditer(pattern, text, re.IGNORECASE):
+        if other_deadline(text, match.start()):
+            continue
+        value = trim_fields(text[match.end():].split("\n", 1)[0])
+        if re.match(r"for\b", value, re.IGNORECASE):
+            continue
+        if due := read_deadline(value, zone):
+            return due
+    return None
+
+
+def other_deadline(text, start):
+    # A generic deadline label can be the tail of a label such as "Questions Submission Deadline".
+    prefix = text[text.rfind("\n", 0, start) + 1:start]
+    return bool(OTHER_DEADLINE.search(prefix))
 
 
 def deadlines(text, zone):
@@ -236,6 +258,8 @@ def deadlines(text, zone):
     revised = []
     # Numbered addenda supersede an earlier revision even if they shorten the deadline.
     for match in CHANGED_DUE.finditer(text):
+        if other_deadline(text, match.start()):
+            continue
         if submission_due and re.search(r"\bbid opening\b", match[0], re.IGNORECASE):
             continue
         segment = text[match.end():].split("\n", 1)[0].strip()
@@ -310,9 +334,11 @@ def parse_notice(url, text, title_hint, work, state, states):
             r"(?:will be held|is scheduled)[^\n]+", text, re.IGNORECASE,
         )
         meeting = stated_meeting[0] if stated_meeting else ""
+    bid_type = field(text, "bid_type")
+    closed = bool(CLOSED.match(field(text, "status")) or CLOSED.match(bid_type) or INVITATION_ONLY.match(bid_type))
     return Notice(
         url, title, agency, number[0] if number else "", due, revision, changed,
-        bool(CLOSED.match(field(text, "status"))), meeting,
+        closed, meeting,
         scope, clean_url(contact[0].rstrip(".,);")) if contact else "",
     )
 
