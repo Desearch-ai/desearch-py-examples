@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "functions": {
+    "api/search.py": {
+      "maxDuration": 60,
+      "includeFiles": "{bidfinder/**,public/states.json}"
+    }
+  }
+}

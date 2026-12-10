@@ -1,0 +1,126 @@
+import json
+from datetime import datetime, timezone
+
+import pytest
+from bidfinder.notices import official_url, open_notices, parse_notice, read_deadline
+from bidfinder.service import MAX_EXTRACTS, STATES, find_bids
+
+NOW = datetime(2026, 12, 10, 12, tzinfo=timezone.utc)
+NOTICE_URL = "https://town.ny.gov/bids/11"
+NOTICE = """Bid Number: B-11 Description: Snow and Ice Removal
+Organization: Town of Sample, New York
+Status: Open
+Bid Opening Date: 12/22/2026 10:30:00 AM
+Pre Bid Conference: December 15, 2026 at 11:00 AM
+Bulletin Desc: Clear snow from municipal parking lots. Provide equipment.
+Contact page: https://town.ny.gov/purchasing
+"""
+
+
+def parse(body=NOTICE, url=NOTICE_URL, state="NY"):
+    return parse_notice(url, body, "", "snow removal", state, STATES)
+
+
+def test_notice_fields_are_from_notice():
+    row = parse()
+    assert row.agency == "Town of Sample, New York"
+    assert row.title == "Snow and Ice Removal"
+    assert row.number == "B-11"
+    assert row.deadline.text == "12/22/2026 10:30:00 AM"
+    assert row.meeting == "December 15, 2026 at 11:00 AM"
+    assert row.scope == "Clear snow from municipal parking lots."
+    assert row.contact == "https://town.ny.gov/purchasing"
+
+
+def test_multiple_revisions_and_expiry_are_evaluated_before_filtering():
+    original = parse()
+    reopened = parse(NOTICE.replace("12/22", "12/01") + """
+Addendum #3
+Revised proposal due date: December 15, 2026 at 9:00 AM EST
+Addendum #2
+The bid opening date was extended to December 30, 2026.
+""", "https://town.ny.gov/bids/11#update")
+    assert reopened.changed
+    assert reopened.revision == 3
+    assert open_notices([original, reopened], NOW) == [reopened]
+    expired_revision = parse(NOTICE + """
+Amendment No. 4
+The deadline has been moved to December 9, 2026 at 10 a.m.
+""")
+    assert open_notices([original, reopened, expired_revision], NOW) == []
+
+
+def test_scope_contact_and_meeting_can_be_absent():
+    row = parse(NOTICE.split("Pre Bid Conference:")[0] + "Contact: Clerk, 555-0100\n")
+    assert row.scope == row.contact == row.meeting == ""
+    assert not row.changed
+
+
+@pytest.mark.parametrize("value,expected", [
+    ("December 20, 2026 - 10:00am", "2026-12-20T15:00:00+00:00"),
+    ("10:00 AM PT on Friday, December 18, 2026", "2026-12-18T18:00:00+00:00"),
+    ("2026-12-22T10:00", "2026-12-22T15:00:00+00:00"),
+    ("December 18, 2026", "2026-12-19T04:59:59.999999+00:00"),
+])
+def test_deadline_time_ordering(value, expected):
+    due = read_deadline(value, "America/New_York")
+    assert due.instant.astimezone(timezone.utc).isoformat() == expected
+
+
+def test_wrong_state_closed_federal_and_bad_candidates():
+    assert parse(state="VA") is None
+    assert parse(NOTICE.replace("Town of Sample, New York", "National Park Service")) is None
+    assert parse(NOTICE.replace("12/22/2026", "02/30/2026")) is None
+    assert open_notices([parse(NOTICE.replace("Status: Open", "Status: Withdrawn"))], NOW) == []
+    assert not official_url("https://sam.gov/notice")
+    assert not official_url("https://town.ny.gov@unknown.org")
+    assert not official_url("https://town.ny.gov.unknown.org")
+
+
+def test_search_extract_cap_dedup_cost_and_x_only_as_discovery():
+    calls = []
+
+    def fake_request(_key, route, params, method="GET"):
+        calls.append((route, params, method))
+        if route == "/search":
+            results = [{"url": f"https://town.ny.gov/bids/{i}", "title": "Snow and Ice Removal",
+                        "highlights": ["Due December 31, 2027"]} for i in range(20)]
+            return 200, {}, json.dumps({"results": results, "cost_usd": 0.006})
+        if route == "/twitter":
+            post = {"text": "Due December 31, 2027", "entities": {"urls": [
+                {"expanded_url": "https://unreadable.ny.gov/bid"}, {"expanded_url": "https://sam.gov/id"},
+            ]}}
+            return 200, {"X-Desearch-Cost-Usd": "0.0019"}, json.dumps([post])
+        if "unreadable" in params["url"]:
+            return 200, {"X-Desearch-Cost-Usd": "0.0005"}, "There is no notice here."
+        return 200, {"X-Desearch-Cost-Usd": "0.0005"}, NOTICE
+
+    status, body = find_bids("snow removal", "NY", transport=fake_request, now=NOW, key="test")
+    assert status == 200
+    assert len(calls) == 2 + MAX_EXTRACTS
+    assert body["extracts_attempted"] == MAX_EXTRACTS
+    assert body["cost_usd"] == "0.0119"
+    assert len(body["rows"]) == 1
+    assert body["rows"][0]["due_date"] == "2026-12-22"
+    assert body["rows"][0]["addenda"] == "Check addenda"
+    assert any(route == "/search" and method == "POST" and params["start_date"] == "2026-10-11"
+               for route, params, method in calls)
+    assert any(route == "/twitter" and params["sort"] == "Latest" for route, params, _ in calls)
+    assert all(params["format"] == "text" for route, params, _ in calls if route == "/web/extract")
+
+
+def test_invalid_input_missing_key_and_partial_cost(monkeypatch):
+    monkeypatch.delenv("DESEARCH_API_KEY", raising=False)
+    assert find_bids("")[0] == 400
+    assert find_bids("snow", "XX")[0] == 400
+    assert find_bids("snow")[0] == 503
+
+    def fake_request(_key, route, _params, _method="GET"):
+        if route == "/search":
+            return 200, {}, '{"results":[],"cost_usd":0.006}'
+        return 503, {}, ""
+
+    status, result = find_bids("snow", transport=fake_request, now=NOW, key="test")
+    assert status == 200
+    assert result["partial_search"]
+    assert result["cost_usd"] is None

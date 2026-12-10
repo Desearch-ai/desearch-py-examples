@@ -122,6 +122,7 @@ These examples demonstrate how to use the Desearch SDK to perform various types 
 
 ## Example apps
 
+- [Government Bid Finder](government-bid-finder/README.md) finds open state and local government bids and RFPs by kind of work and US state.
 - [Morning Topic Brief](morning-topic-brief/README.md): Python CLI that builds a morning brief on chosen topics with the Desearch API.
 - [Token Narrative Pulse](token-narrative-pulse/README.md): Python CLI that tracks X narrative and mention volume for crypto tokens with the Desearch API.
 - [Comment Voice-of-Customer Report](comment-voc-report/README.md): Python CLI that pulls public comments from a brand's recent Instagram and TikTok posts and sorts them into questions, complaints, requests, praise and other.
