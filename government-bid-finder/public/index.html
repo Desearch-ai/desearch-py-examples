@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Government Bid Finder</title>
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <meta name="description" content="Find open U.S. state and local bids and RFPs for the work you do.">
+  <meta property="og:title" content="Government Bid Finder">
+  <meta property="og:description" content="Find open U.S. state and local bids and RFPs for the work you do.">
+  <meta property="og:image" content="https://www.desearch.ai/og-image-v3.jpg">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #F7F8FA; color: #181818;
+      font: 1rem/1.55 "Schibsted Grotesk", system-ui, sans-serif; overflow-wrap: anywhere; }
+    main { width: min(100% - 2rem, 54rem); margin: 3rem auto; }
+    .brand { width: 119px; height: auto; display: block; }
+    h1 { font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 500; line-height: 1.08;
+      letter-spacing: -.035em; margin: 1.5rem 0 .75rem; }
+    h2, h3 { line-height: 1.25; font-weight: 500; }
+    a { color: #1E4094; text-underline-offset: .2em; }
+    form, li { background: white; border: 1px solid #E3E6EB; border-radius: .65rem; padding: 1.25rem; }
+    form { display: flex; align-items: end; flex-wrap: wrap; gap: .85rem; margin: 1.5rem 0; }
+    .work { flex: 2 1 14rem; }
+    .state { flex: 1 1 11rem; }
+    label { display: block; font-size: .9rem; margin-bottom: .3rem; }
+    input, select, button { min-height: 2.8rem; padding: .6rem .75rem; border-radius: .35rem; font: inherit; }
+    input, select { width: 100%; border: 1px solid #5B6472; color: #181818; background: white; }
+    button { color: white; background: #1E4094; border: 1px solid #1E4094; cursor: pointer; }
+    button:disabled { opacity: .65; cursor: wait; }
+    :focus-visible { outline: 2px solid #1E4094; outline-offset: 3px; }
+    #status, footer { color: #5B6472; font-size: .925rem; }
+    ol { list-style: none; padding: 0; display: grid; gap: .75rem; }
+    li h3 { margin: 0 0 .5rem; font-size: 1.2rem; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: .75rem 0 0; }
+    dd { margin: 0; }
+    dt { color: #5B6472; }
+    footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid #E3E6EB; }
+    @media (max-width: 460px) {
+      main { margin-top: 1.5rem; }
+      button { width: 100%; }
+      dl { display: block; }
+      dd { margin-bottom: .5rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="https://desearch.ai"><img class="brand" src="/desearch.png" width="119" height="23" alt="Desearch"></a>
+    <h1>Government Bid Finder</h1>
+    <p>Find open state and local government bids and RFPs for the work you do.</p>
+    <form id="search">
+      <div class="work">
+        <label for="work">Kind of work</label>
+        <input id="work" name="work" placeholder="e.g. Snow removal" maxlength="100" required>
+      </div>
+      <div class="state">
+        <label for="state">US state</label>
+        <select id="state" name="state"><option value="">Any US state</option></select>
+      </div>
+      <button id="submit">Find bids</button>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="results" aria-label="Bid results" hidden></section>
+    <footer>
+      <p>Read the full notice and addenda before bidding. Find federal opportunities at <a href="https://sam.gov/contracting">SAM.gov</a>.</p>
+      <a href="https://github.com/Desearch-ai/desearch-py-examples/tree/main/government-bid-finder">View the code</a>
+      · Made by <a href="https://desearch.ai">Desearch</a>
+      · <a href="https://console.desearch.ai/?utm_source=demo&amp;utm_medium=government-bid-finder&amp;utm_campaign=demos">Get an API key</a>
+    </footer>
+  </main>
+  <script>
+    const form = document.getElementById('search');
+    const state = document.getElementById('state');
+    const button = document.getElementById('submit');
+    const status = document.getElementById('status');
+    const results = document.getElementById('results');
+
+    fetch('/states.json').then(response => {
+      if (!response.ok) throw new Error();
+      return response.json();
+    }).then(states => {
+      for (const [code, item] of Object.entries(states)) {
+        state.add(new Option(item.name, code));
+      }
+    }).catch(() => { status.textContent = 'The state list is unavailable. You can search all states.'; });
+
+    function add(parent, tag, value) {
+      const element = document.createElement(tag);
+      element.textContent = value;
+      parent.append(element);
+      return element;
+    }
+
+    function render(data) {
+      results.hidden = false;
+      add(results, 'h2', data.rows.length ? 'Open bids by due date' : 'No open notices found');
+      add(results, 'p', `Searched ${data.start_date} to ${data.end_date}. Agency, due date and scope as each notice states them.`);
+      if (data.partial_search || data.extracts_unreadable) {
+        add(results, 'p', 'Some sources were unavailable during this search.');
+      }
+      if (!data.rows.length) return;
+      const list = add(results, 'ol', '');
+      list.setAttribute('role', 'list');
+      for (const bid of data.rows) {
+        const row = add(list, 'li', '');
+        const title = add(add(row, 'h3', ''), 'a', bid.title);
+        title.href = bid.url;
+        const facts = add(row, 'dl', '');
+        for (const [name, value] of [
+          ['Agency', bid.agency], ['Solicitation', bid.number], ['Due', bid.due],
+          ['Addenda', bid.addenda], ['Pre-bid meeting', bid.meeting], ['Scope', bid.scope],
+          ['Contact', bid.contact],
+        ]) {
+          add(facts, 'dt', name);
+          if (name === 'Contact' && /^https:\/\//.test(value)) {
+            add(add(facts, 'dd', ''), 'a', 'Contact page').href = value;
+          } else {
+            add(facts, 'dd', value);
+          }
+        }
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      const work = form.elements.work.value.trim();
+      if (!work) {
+        status.textContent = 'Enter a kind of work.';
+        return;
+      }
+      results.replaceChildren();
+      results.hidden = true;
+      button.disabled = true;
+      status.textContent = 'Searching and reading notices…';
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 55000);
+      try {
+        const response = await fetch('/api/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ work, state: state.value }),
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          status.textContent = data.error || 'Search is unavailable. Try again shortly.';
+          return;
+        }
+        render(data);
+        const count = `${data.rows.length} ${data.rows.length === 1 ? 'notice' : 'notices'} found.`;
+        const cost = data.cost_usd === null ? 'Run cost unavailable.' : `Run cost $${data.cost_usd}.`;
+        status.textContent = `${count} ${cost}`;
+      } catch {
+        status.textContent = 'Search is unavailable. Try again shortly.';
+      } finally {
+        clearTimeout(timer);
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
