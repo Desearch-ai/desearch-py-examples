@@ -125,6 +125,32 @@ The deadline for bid submissions was extended to December 18, 2026 at 10:00 AM E
     assert open_notices([row], NOW) == [row]
 
 
+@pytest.mark.parametrize(("deadline_lines", "expected"), [
+    (
+        ("Bids must be submitted before 2:00 P.M., Boston time, Tuesday, January 19, 2027, and opened forthwith.\n"
+         "Due: January 19, 2027\nCloses 01/19/2027 - 02:00PM"),
+        "2027-01-19T14:00:00-05:00",
+    ),
+    ("Due: January 19, 2027\nCloses 01/19/2027 - 02:00PM", "2027-01-19T14:00:00-05:00"),
+    ("Due: January 19, 2027", "2027-01-19T23:59:59.999999-05:00"),
+])
+def test_boston_landscaping_notice(deadline_lines, expected):
+    body = """The City of Boston, acting by the Trustees of the Public Library,
+700 Boylston Street, Boston, MA 02116, hereby invites sealed bids.
+BPL Branch Landscaping
+Project Number
+
+EV00018171
+""" + deadline_lines
+    row = parse_notice("https://www.boston.gov/bid-listings/ev00018171", body,
+                       "BPL Branch Landscaping", "landscaping", "MA", STATES)
+    assert row.agency == "City of Boston"
+    assert row.number == "EV00018171"
+    assert row.deadline.instant.isoformat() == expected
+    assert row.deadline.instant.tzinfo.key == "America/New_York"
+    assert open_notices([row], NOW) == [row]
+
+
 def test_only_the_submission_deadline_is_revised():
     row = parse(
         "Questions Submission Deadline: December 4, 2026\n"
@@ -187,7 +213,7 @@ def test_search_extract_cap_dedup_cost_and_x_only_as_discovery():
     assert status == 200
     assert len(calls) == 2 + MAX_EXTRACTS
     assert body["extracts_attempted"] == MAX_EXTRACTS
-    assert body["cost_usd"] == "0.0119"
+    assert body["cost_usd"] == "0.0139"
     assert len(body["rows"]) == 1
     assert body["rows"][0]["due_date"] == "2026-12-22"
     assert body["rows"][0]["addenda"] == "Check addenda"
@@ -195,6 +221,48 @@ def test_search_extract_cap_dedup_cost_and_x_only_as_discovery():
                for route, params, method in calls)
     assert any(route == "/twitter" and params["sort"] == "Latest" for route, params, _ in calls)
     assert all(params["format"] == "text" for route, params, _ in calls if route == "/web/extract")
+
+
+def test_discovery_prefers_local_notices_and_follows_listing_links():
+    listing = "https://town.ny.gov/bids"
+    local = "https://cityofsample.org/bids.aspx?bidID=12"
+    offsite = "https://samplegazette.org/bids/13"
+    no_issuer = "https://cityofsample.org/bids.aspx?bidID=14"
+    calls = []
+    audit = []
+    results = [{"url": f"https://{i}.in.gov/news/snow-removal-{i}", "title": "Indiana snow removal news"}
+               for i in range(15)]
+    results += [{"url": "http://town.ny.gov/bids", "title": "Current bids"},
+                {"url": local, "title": "Snow and Ice Removal Bid, City of Sample, New York"},
+                {"url": no_issuer, "title": "Snow Removal Bid, City of Sample, New York"},
+                {"url": offsite, "title": "Snow Removal Bid, City of Sample, New York"}]
+
+    def fake_request(_key, route, params, method="GET"):
+        if route == "/search":
+            assert "site:gov" not in params["query"] and "2026" not in params["query"]
+            return 200, {}, json.dumps({"results": results, "cost_usd": 0.003})
+        if route == "/twitter":
+            return 200, {"X-Desearch-Cost-Usd": "0.0015"}, "[]"
+        url = params["url"]
+        calls.append((url, params["format"]))
+        headers = {"X-Desearch-Cost-Usd": "0.0005"}
+        if url == listing:
+            return 200, headers, "[Snow and Ice Removal Bid](/bids/11)"
+        if url == NOTICE_URL or url == local:
+            return 200, headers, NOTICE
+        if url == no_issuer:
+            return 200, headers, NOTICE.replace("Organization: Town of Sample, New York\n", "")
+        return 200, headers, "News from Indiana"
+
+    status, body = find_bids("snow removal", "NY", transport=fake_request, now=NOW, key="test",
+                             audit=lambda url, reason: audit.append((url, reason)))
+    assert status == 200
+    assert (listing, "markdown") in calls and (NOTICE_URL, "text") in calls
+    assert (local, "text") in calls and all(url != offsite for url, _ in calls)
+    assert len(calls) == MAX_EXTRACTS
+    assert (no_issuer, "missing or federal issuing agency") in audit
+    assert any("ranked below" in reason for _, reason in audit)
+    assert [row["number"] for row in body["rows"]] == ["B-11"]
 
 
 def test_invalid_input_missing_key_and_partial_cost(monkeypatch):

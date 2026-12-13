@@ -19,7 +19,7 @@ Enter your own Desearch API key when the shell waits for input. Get a key from t
 
 ## What a search uses
 
-Each run makes one `POST /search` and one `GET /twitter` request for the last 60 days and up to eight `GET /web/extract?format=text` requests. Web and X supply links. Notice text supplies the fields in the results. The app totals the USD costs in the API responses when every charge is reported. [Desearch API pricing](https://desearch.ai/pricing)
+Each run makes one `POST /search` and one `GET /twitter` request for the last 60 days, plus up to 12 `GET /web/extract` requests. Individual notices use text extracts. Procurement listings use Markdown extracts for links, and following a link counts toward the same 12-extract limit. The app totals the USD costs in the API responses when every charge is reported. [Desearch API pricing](https://desearch.ai/pricing)
 
 - A revised deadline stated in the notice takes precedence. When the notice has no explicit revision, the original deadline is shown with “Check addenda.” Read the full solicitation and its attachments before bidding.
 - An unstated scope, pre-bid meeting, or contact link is displayed as “not stated.” A contact name, email address, or phone number alone does not supply a contact page link.

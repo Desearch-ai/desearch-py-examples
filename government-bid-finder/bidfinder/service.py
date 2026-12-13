@@ -1,5 +1,4 @@
 """Find candidate URLs, then read each notice through the Desearch API."""
-import calendar
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
@@ -10,11 +9,12 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from .notices import EXCLUDED, official_url, open_notices, parse_notice
+from .discovery import candidate, listing_links
+from .notices import EXCLUDED, open_notices, parse_notice
 
 PUBLIC = Path(__file__).resolve().parents[1] / "public"
 STATES = json.loads((PUBLIC / "states.json").read_text(encoding="utf-8"))
-MAX_EXTRACTS = 8
+MAX_EXTRACTS = 12
 LOOKBACK_DAYS = 60
 BASE_URL = "https://api.desearch.ai"
 
@@ -67,23 +67,39 @@ def post_links(posts):
                 yield link.get("expanded_url") or link.get("url")
 
 
-def candidate_notices(web_results, posts):
-    # Reserve up to two slots for X links while keeping the bulk of the budget for web.
+def candidate_notices(web_results, posts, work, state, record):
     candidates = {}
     for result in web_results:
-        url = official_url(result.get("url")) if isinstance(result, dict) else ""
-        if url:
-            candidates.setdefault(url, result.get("title") or "")
-    social = {}
-    for link in post_links(posts):
-        url = official_url(link)
-        if url and url not in candidates:
-            social[url] = ""
-    social_items = list(social.items())[:2]
-    return list(candidates.items())[:MAX_EXTRACTS - len(social_items)] + social_items
+        if not isinstance(result, dict):
+            continue
+        url, title = result.get("url"), result.get("title") or ""
+        context = " ".join(item for item in (result.get("highlights") or []) if isinstance(item, str))
+        item, reason = candidate(url, title, context, work, state, STATES)
+        if item and item.url not in candidates:
+            candidates[item.url] = item
+        else:
+            record(url, reason or "duplicate search result")
+    social = []
+    for url in post_links(posts):
+        item, reason = candidate(url, "", "", work, state, STATES)
+        if item and item.url not in candidates and not any(entry.url == item.url for entry in social):
+            if len(social) < 2:
+                social.append(item)
+            else:
+                record(url, "X candidate limit")
+        else:
+            record(url, reason or "duplicate search result")
+    return sorted(candidates.values(), key=lambda item: item.rank, reverse=True), social
 
 
-def find_bids(work, state="", *, transport=request, now=None, key=None):
+def extract_batch(pool, transport, key, batch):
+    def extract(item):
+        return transport(key, "/web/extract", {"url": item.url, "format": "markdown" if item.listing else "text"})
+
+    return zip(batch, pool.map(extract, batch))
+
+
+def find_bids(work, state="", *, transport=request, now=None, key=None, audit=None):
     if not isinstance(work, str) or not isinstance(state, str):
         return 400, {"error": "Enter a kind of work and choose a US state or Any US state."}
     work = " ".join(work.split())
@@ -98,11 +114,15 @@ def find_bids(work, state="", *, transport=request, now=None, key=None):
     start = (now.date() - timedelta(days=LOOKBACK_DAYS)).isoformat()
     location = STATES[state]["name"] if state else "US state and local government"
     term = work.replace('"', "")
-    next_month = now.date().replace(day=28) + timedelta(days=4)
-    date_terms = f"{calendar.month_name[now.month]} {now.year} {calendar.month_name[next_month.month]} {next_month.year}"
-    web_query = f'"{term}" {location if state else "city county state"} bid RFP closing date {date_terms} site:gov'
+    web_location = f'"{location}"' if state else 'city county public agency'
+    web_query = f'"{term}" {web_location} ("invitation to bid" OR "request for proposals" OR solicitation OR bids)'
     x_location = f' "{location}"' if state else ""
     x_query = f'"{term}" (RFP OR "invitation to bid" OR "bid opportunity"){x_location} filter:links'
+
+    def record(url, reason):
+        if audit and isinstance(url, str):
+            audit(url, reason)
+
     with ThreadPoolExecutor(max_workers=MAX_EXTRACTS) as pool:
         web_call = pool.submit(transport, key, "/search", {
             "query": web_query, "start_date": start, "count": 20, "highlights": True,
@@ -123,26 +143,62 @@ def find_bids(work, state="", *, transport=request, now=None, key=None):
             return 502, {"error": "Desearch search is unavailable. Try again shortly."}
         partial = not isinstance(results, list) or not isinstance(posts, list)
         costs = [cost(web_headers, web), cost(x_headers, posts)]
-        candidates = candidate_notices(
-            results if isinstance(results, list) else [], posts if isinstance(posts, list) else [],
+        remaining, social = candidate_notices(
+            results if isinstance(results, list) else [], posts if isinstance(posts, list) else [], work, state, record,
         )
-        extracts = pool.map(
-            lambda item: transport(key, "/web/extract", {"url": item[0], "format": "text"}), candidates,
-        )
+        slots = MAX_EXTRACTS - len(social)
+        first = remaining[:slots]
+        if any(item.listing for item in first):
+            first = first[:min(slots, 8)]
+            # Keep room for follow-up URLs and give one well-ranked listing a chance to supply them.
+            if not any(item.listing for item in first):
+                listing = next(item for item in remaining[len(first):slots] if item.listing)
+                first[-1] = listing
+        seen = {item.url for item in first + social}
+        remaining = {item.url: item for item in remaining if item.url not in seen}
         found = []
         unreadable = 0
-        for (url, title_hint), (status, headers, body) in zip(candidates, extracts):
-            costs.append(cost(headers, None))
-            if status in (401, 402):
-                return 502, {"error": "Desearch rejected the API key or its balance.", "upstream_status": status}
-            if status != 200 or not body.strip():
-                unreadable += 1
-                continue
-            notice = parse_notice(url, body, title_hint, work, state, STATES)
-            if notice:
-                found.append(notice)
+        attempted = 0
+        batch = first + social
+        while batch:
+            for item, (status, headers, body) in extract_batch(pool, transport, key, batch):
+                attempted += 1
+                costs.append(cost(headers, None))
+                if status in (401, 402):
+                    return 502, {"error": "Desearch rejected the API key or its balance.", "upstream_status": status}
+                if status != 200 or not body.strip():
+                    unreadable += 1
+                    record(item.url, f"extract HTTP {status}" if status != 200 else "empty extract")
+                elif item.listing:
+                    links = 0
+                    for url, title in listing_links(item.url, body):
+                        linked, reason = candidate(url, title, "", work, state, STATES, linked_from=item.url)
+                        if linked and linked.url not in seen:
+                            linked.rank += 4
+                            if linked.url not in remaining or linked.rank > remaining[linked.url].rank:
+                                remaining[linked.url] = linked
+                            links += 1
+                        else:
+                            record(url, reason or "notice link already attempted")
+                    record(item.url, f"listing supplied {links} candidate notice links")
+                elif notice := parse_notice(item.url, body, item.title, work, state, STATES,
+                                            rejected=lambda reason, url=item.url: record(url, reason)):
+                    found.append(notice)
+            batch = sorted(remaining.values(), key=lambda item: item.rank, reverse=True)[:MAX_EXTRACTS - attempted]
+            for item in batch:
+                seen.add(item.url)
+                del remaining[item.url]
+        for url in remaining:
+            record(url, "ranked below the extract budget")
     rows = []
-    for notice in open_notices(found, now):
+    selected = open_notices(found, now)
+    for notice in found:
+        reason = "open result"
+        if notice not in selected:
+            reason = ("notice is closed" if notice.closed else "submission deadline passed"
+                      if notice.deadline.instant < now else "duplicate or superseded notice")
+        record(notice.url, reason)
+    for notice in selected:
         rows.append({
             "url": notice.url, "title": notice.title, "agency": notice.agency,
             "number": notice.number or "not stated", "due": notice.deadline.text,
@@ -153,7 +209,7 @@ def find_bids(work, state="", *, transport=request, now=None, key=None):
         })
     return 200, {
         "rows": rows, "location": location, "start_date": start, "end_date": now.date().isoformat(),
-        "extracts_attempted": len(candidates), "extracts_unreadable": unreadable,
+        "extracts_attempted": attempted, "extracts_unreadable": unreadable,
         "partial_search": partial,
         "cost_usd": str(sum(costs)) if all(value is not None for value in costs) else None,
     }

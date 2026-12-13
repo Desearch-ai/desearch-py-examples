@@ -9,7 +9,9 @@ from zoneinfo import ZoneInfo
 EXCLUDED = (
     "sam.gov", "usa.gov", "gsa.gov", "govhub.online", "bidprime.com", "busybids.org",
     "governmentcontracts.us", "publicbidindex.com", "pushbuild.com", "civiciq.com",
-    "publicbidsearch.com", "govbidspro.com", "lightrfp.com",
+    "publicbidsearch.com", "govbidspro.com", "lightrfp.com", "federalregister.gov", "epa.gov",
+    "cleat.ai", "constructconnect.com", "govcb.com", "starbridge.ai", "lancasteronline.com",
+    "onvia.com", "bidnetdirect.com", "findrfp.com", "highergov.com", "aggregategov.com",
 )
 # Hosted platforms are accepted only for individual notices naming a state/local issuer.
 PORTALS = ("bidsandtenders.ca", "bonfirehub.com", "ionwave.net", "opengov.com", "planetbids.com")
@@ -31,7 +33,7 @@ LABELS = {
     "due": r"(?:(?:bid|proposal|response|submission|quotation|quote)s? (?:due(?: date)?|deadline|closing(?: date)?)|"
            r"(?:bid )?closing date(?:/time)?|close date|due date(?:/time)?|response deadline|submission deadline|"
            r"bids? (?:will be )?(?:received|accepted) (?:until|by)|"
-           r"(?:bids?|proposals?) (?:must be )?(?:received|submitted) (?:until|by|no later than)|due (?:on|by))",
+           r"(?:bids?|proposals?|quotes?|responses?) (?:must be )?(?:received|submitted) (?:until|by|before|no later than)|due (?:on|by))",
     "opening": r"(?:bid opening date(?:/time)?|(?:bid )?open(?:ing)? date and time)",
     "meeting": r"(?:pre[- ]?bid|pre[- ]?proposal)(?: (?:conference|meeting|walkthrough|walk-through|site visit))",
     "scope": r"(?:scope(?: of (?:work|services))?|project (?:description|summary)|bulletin desc(?:ription)?|work description)",
@@ -62,6 +64,7 @@ FIXED_ZONES = {
 }
 REGIONAL_ZONES = {
     "ET": "America/New_York", "EASTERN": "America/New_York",
+    "BOSTON TIME": "America/New_York",
     "CT": "America/Chicago", "CENTRAL": "America/Chicago",
     "MT": "America/Denver", "MOUNTAIN": "America/Denver",
     "PT": "America/Los_Angeles", "PACIFIC": "America/Los_Angeles",
@@ -71,9 +74,10 @@ AFTER_DATE = re.compile(
     rf"^(?:T|(?:[ ,]+(?:(?:at|[-–]) )?))(?P<clock>{CLOCK})(?:[ (]+(?P<zone>{ZONE})\b\)?)?", re.IGNORECASE,
 )
 BEFORE_DATE = re.compile(
-    rf"(?P<clock>{CLOCK})(?:[ (]+(?P<zone>{ZONE})\b\)?)?"
-    r"\s*(?:on\s+)?(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,?\s*)?$", re.IGNORECASE,
+    rf"(?P<clock>{CLOCK})(?:[, (]+(?P<zone>{ZONE})\b\)?)?"
+    r"\s*,?\s*(?:on\s+)?(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,?\s*)?$", re.IGNORECASE,
 )
+SIMPLE_DUE = re.compile(r"^[ \t]*(?:due[ \t]*:|closes(?:[ \t]*:|[ \t]+))[ \t]*([^\r\n]+)", re.IGNORECASE | re.MULTILINE)
 REVISION = re.compile(
     r"\b(?:addendum|amendment)\s*(?:no\.?\s*|#\s*)?(\d+)\b", re.IGNORECASE,
 )
@@ -104,6 +108,7 @@ class Deadline:
     text: str
     instant: datetime
     day: date
+    timed: bool
 
 
 @dataclass
@@ -131,7 +136,9 @@ def clean_url(value):
     try:
         parts = urlsplit(value)
         host = parts.hostname or ""
-        if parts.scheme != "https" or not host or parts.netloc.lower() != host:
+        if (parts.scheme not in {"http", "https"} or parts.netloc.lower() != host
+                or not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*", host)
+                or host.endswith((".local", ".internal", ".localhost"))):
             return ""
         return urlunsplit(("https", host, parts.path or "/", parts.query, ""))
     except ValueError:
@@ -149,7 +156,7 @@ def official_url(value):
 
 
 def field(text, name):
-    pattern = rf"(?<![\w-]){LABELS[name]}(?:[ \t]*:[ \t]*\n?[ \t]*|[ \t]*\n[ \t]*)([^\r\n]+)"
+    pattern = rf"(?<![\w-]){LABELS[name]}(?:[ \t]*:(?:[ \t]*\n){{0,2}}[ \t]*|(?:[ \t]*\n){{1,2}}[ \t]*)([^\r\n]+)"
     match = re.search(pattern, text, flags=re.IGNORECASE)
     if not match:
         return ""
@@ -168,7 +175,8 @@ def notice_state(text, host, states):
     found = set()
     for code in states:
         if (host_matches(host, f"{code.lower()}.gov") or host_matches(host, f"{code.lower()}.us")
-                or re.search(rf",\s*{code}\s+\d{{5}}\b|\bState\s*:\s*{code}\b", text)):
+                or re.search(rf",[ \t]*{code}(?:[ \t]+\d{{5}}\b|[ \t]*$)|\bState\s*:\s*{code}\b",
+                             text, re.MULTILINE)):
             found.add(code)
     if found:
         return next(iter(found)) if len(found) == 1 else ""
@@ -232,7 +240,7 @@ def read_deadline(value, zone_name):
         return None
     start = before.start() if before and not after else match.start()
     end = match.end() + (after.end() if after else 0)
-    return Deadline(value[start:end].strip(), instant, day)
+    return Deadline(value[start:end].strip(), instant, day, clock is not None)
 
 
 def stated_deadline(text, label, zone):
@@ -256,6 +264,12 @@ def other_deadline(text, start):
 
 def deadlines(text, zone):
     submission_due = stated_deadline(text, "due", zone)
+    for match in SIMPLE_DUE.finditer(text):
+        simple = read_deadline(trim_fields(match[1]), zone)
+        if simple and (not submission_due or (not submission_due.timed and simple.timed and simple.day == submission_due.day)):
+            submission_due = simple
+        if submission_due and submission_due.timed:
+            break
     due = submission_due or stated_deadline(text, "opening", zone)
     revised = []
     # Numbered addenda supersede an earlier revision even if they shorten the deadline.
@@ -281,7 +295,11 @@ def deadlines(text, zone):
     return due, 0, False
 
 
-def parse_notice(url, text, title_hint, work, state, states):
+def parse_notice(url, text, title_hint, work, state, states, *, rejected=None):
+    def drop(reason):
+        if rejected:
+            rejected(reason)
+
     text = re.sub(r"[\u00ad\u200b]", "", text.replace("\u00a0", " "))
     host = urlsplit(url).hostname or ""
     agency = field(text, "agency")
@@ -299,14 +317,14 @@ def parse_notice(url, text, title_hint, work, state, states):
                 agency = line
                 break
     if not agency or FEDERAL_ISSUER.search(agency):
-        return None
+        return drop("missing or federal issuing agency")
     code = notice_state(text, host, states)
     if not code or (state and code != state):
-        return None
+        return drop("state unconfirmed" if not code else f"notice is in {code}")
     state_host = any(host_matches(host, f"{code.lower()}.{suffix}") for suffix in ("gov", "us"))
     named_state_agency = states[code]["name"].casefold() in agency.casefold() and host.endswith(".gov")
     if not (LOCAL_ISSUER.search(agency) or state_host or named_state_agency):
-        return None
+        return drop("issuer is not identified as state or local")
     # An individual notice needs an identifying number or procurement wording on the page.
     number = re.match(r"[\w][\w./-]{1,49}", field(text, "number"))
     title = ""
@@ -321,13 +339,13 @@ def parse_notice(url, text, title_hint, work, state, states):
         scope = stated_scope[0] if stated_scope else ""
     if scope:
         scope = re.split(r"(?<=[.!?])\s+(?=[A-Z])", scope, maxsplit=1)[0]
-    if not title or (not number and not re.search(r"\b(?:bid|rfp|solicitation|proposals?)\b", text, re.IGNORECASE)):
-        return None
+    if not title or (not number and not re.search(r"\b(?:bids?|rfp|solicitation|proposals?)\b", text, re.IGNORECASE)):
+        return drop("individual notice or title unconfirmed")
     if not work_matches(work, f"{title} {scope}"):
-        return None
+        return drop("notice title and scope do not match the work")
     due, revision, changed = deadlines(text, states[code]["zone"])
     if not due:
-        return None
+        return drop("submission deadline unconfirmed")
     contact = URL.search(field(text, "contact"))
     meeting = field(text, "meeting")
     if not meeting:
