@@ -24,7 +24,7 @@ Each run makes one `POST /search` and one `GET /twitter` request for the last 60
 - A revised deadline stated in the notice takes precedence. When the notice has no explicit revision, the original deadline is shown with “Check addenda.” Read the full solicitation and its attachments before bidding.
 - An unstated scope, pre-bid meeting, or contact link is displayed as “not stated.” A contact name, email address, or phone number alone does not supply a contact page link.
 - A deadline that omits the time is eligible through that local date. A time without a time zone uses the identified state's default zone. Check the issuing agency's clock in states with multiple zones.
-- Results cover readable individual notices that the app can identify as state or local and match to the work entered. Some portals, dynamically rendered pages, PDFs, and separately linked addenda may not be readable in text. A search can return no rows even when relevant opportunities exist.
+- Results cover readable individual notices that the app can identify as state or local and match to the work entered. Some portals, dynamically rendered pages, PDFs, and separately linked addenda may not be readable in text. A search can return no rows even when relevant opportunities exist. Early live tests found few open notices, mostly from Philadelphia. Coverage varies by state and type of work.
 
 ## Offline checks
 
