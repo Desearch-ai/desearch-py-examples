@@ -7,7 +7,7 @@ Works in any MCP client connected to the hosted Desearch MCP server (`https://mc
 Replace `<topic>` and paste:
 
 ```
-Use the Desearch ai-search tool with tools ["reddit"] and result_type "LINKS_WITH_FINAL_SUMMARY" for: "<topic>".
+Use Desearch search-api with include_domains ["reddit.com"], count 10, and summary true for: "<topic>".
 Then give me:
 1. A table of up to 10 threads: title, what the thread is about in one line, the main opinion, and the link.
    If a title comes back as "Welcome to Reddit", write the topic from the link instead.
@@ -17,4 +17,4 @@ Say plainly if fewer than 10 relevant threads came back, and mark any thread tha
 Do not name individual posters; say "a user".
 ```
 
-Tested 2026-10-16 14:55 Asia/Tbilisi with the topic "What do people recommend for keeping houseplants alive in winter?": 10 reddit.com thread links, all on-topic, plus a short cited summary, $0.004 per run.
+Historical run before the switch to Search, 2026-10-16 14:55 Asia/Tbilisi with the topic "What do people recommend for keeping houseplants alive in winter?": 10 reddit.com thread links, all on-topic, plus a short cited summary, $0.004 per run.

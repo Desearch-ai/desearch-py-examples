@@ -1,5 +1,7 @@
 # Content Ideas Finder (Desearch MCP)
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by Desearch, https://desearch.ai
 
 Turn the questions people ask about your niche into a month of post ideas, with a source link behind each one. It uses the hosted Desearch MCP server: the `ai-search` tool for Reddit (and Hacker News for tech niches) and the `x-search` tool for X posts.

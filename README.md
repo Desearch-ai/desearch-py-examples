@@ -14,53 +14,45 @@ source venv/bin/activate
 **Install dependencies**:
 
 ```bash
-pip3 install desearch-py==1.2.1
+pip3 install "desearch-py>=1.13,<2"
 ```
 
 ## Examples
 
-### 1. Web Links Search
+### 1. Search the web
 
-The Web Links Search allows you to search for web links using a specific query. Here's how you can perform a web links search:
+`search_api` returns ranked pages and the passages most relevant to your query.
 
 ```python
 import asyncio
+import os
 from desearch_py import Desearch
 
 async def main():
-    async with Desearch(api_key="your-api-key") as desearch:
-        result = await desearch.ai_web_links_search(
-            prompt="Bittensor",
-            tools=["web"],
-            count=10,
-        )
-        print(result)
+    async with Desearch(api_key=os.environ["DESEARCH_API_KEY"]) as desearch:
+        result = await desearch.search_api("Bittensor", count=10)
+        for page in result.results:
+            print(page.title, page.url)
 
 asyncio.run(main())
 ```
 
-### 2. AI Search
+### 2. Search the web with a summary
 
-The AI Search provides a more comprehensive search experience by utilizing AI models to gather and summarize information from various sources:
+Pass `summary=True` to get a short answer with citations. Search X separately with `x_search` when you need posts.
 
 ```python
 import asyncio
+import os
 from desearch_py import Desearch
 
 async def main():
-    async with Desearch(api_key="your-api-key") as desearch:
-        result = await desearch.ai_search(
-            prompt="Bittensor",
-            tools=[
-                "web",
-                "twitter",
-            ],
-            date_filter=None,
-            result_type="LINKS_WITH_FINAL_SUMMARY",
-            system_message="You are a helpful assistant.",
-            count=10,
-        )
-        print(result)
+    async with Desearch(api_key=os.environ["DESEARCH_API_KEY"]) as desearch:
+        web = await desearch.search_api("What is Bittensor?", count=10, summary=True)
+        if web.summary:
+            print(web.summary.text)
+        posts = await desearch.x_search(query="Bittensor", sort="Latest", count=10)
+        print(posts)
 
 asyncio.run(main())
 ```
@@ -122,31 +114,31 @@ These examples demonstrate how to use the Desearch SDK to perform various types 
 
 ## Example apps
 
-- [Morning Topic Brief](morning-topic-brief/README.md): Python CLI that builds a morning brief on chosen topics with the Desearch API.
-- [Token Narrative Pulse](token-narrative-pulse/README.md): Python CLI that tracks X narrative and mention volume for crypto tokens with the Desearch API.
+- [Morning Topic Brief](morning-topic-brief/README.md): **Existing customers only.** Python CLI that builds a morning brief on chosen topics with the Desearch API.
+- [Token Narrative Pulse](token-narrative-pulse/README.md): **Existing customers only.** Python CLI that tracks X narrative and mention volume for crypto tokens with the Desearch API.
 - [Comment Voice-of-Customer Report](comment-voc-report/README.md): Python CLI that pulls public comments from a brand's recent Instagram and TikTok posts and sorts them into questions, complaints, requests, praise and other.
 - [Ad Library Angle Log](ad-library-angle-log/README.md): Python CLI that logs public Ad Library angles for a store and diffs them over time with the Desearch API.
 - [City Trends Pulse](city-trends-pulse/README.md): Python CLI that compares X trends across cities and countries, pulls the top posts per trend and checks their relevance, freshness and language with the Desearch API.
 - [TikTok Trend Board](tiktok-trend-board/README.md): Python CLI that builds a daily board of TikTok trending posts and hashtags per region, with hashtag drill-downs and top-post comments, with the Desearch API.
 - [Instagram Creator Shortlist](instagram-creator-shortlist/README.md): Python CLI that turns a niche keyword into a ranked shortlist of Instagram creators by follower tier, engagement rate and posting cadence with the Desearch API.
-- [YouTube Angle Finder](youtube-angle-finder/README.md): Python CLI that finds YouTube videos on a niche and writes an angles and gaps brief with the Desearch API.
+- [YouTube Angle Finder](youtube-angle-finder/README.md): **Existing customers only.** Python CLI that finds YouTube videos on a niche and writes an angles and gaps brief with the Desearch API.
 - [YouTube Creator Finder](youtube-creator-finder/README.md): Python CLI that turns a plain-language description into a CSV of matching YouTube creators, with fit scores and public contacts when listed, using the Desearch API People Search.
 - [Topic to RSS](topic-to-rss/README.md): Python CLI that turns a topic into an RSS 2.0 feed of dated search results with the Desearch API, dropping undated pages, removing duplicates and sorting newest first, with no packages to install.
-- [AI Answer Check](ai-answer-check/README.md): Python CLI that checks whether an AI answer names your brand on buyer questions with the Desearch API.
+- [AI Answer Check](ai-answer-check/README.md): **Existing customers only.** Python CLI that checks whether an AI answer names your brand on buyer questions with the Desearch API.
 - [Agent Search Toolbelt](agent-search-toolbelt/README.md): Python research agent that answers a question with four Desearch MCP tools and writes a run log of each call.
 - [Desearch Web Search for Ollama](ollama-web-search/README.md): Python CLI that gives a local Ollama model web search and prints the answer with source URLs.
-- [Arxiv Chatter Digest](arxiv-chatter-digest/README.md): Python CLI that digests recent arXiv papers on a topic and the public X posts that named them with the Desearch API.
+- [Arxiv Chatter Digest](arxiv-chatter-digest/README.md): **Existing customers only.** Python CLI that digests recent arXiv papers on a topic and the public X posts that named them with the Desearch API.
 - [Complaint Radar](complaint-radar/README.md): Python CLI that sorts recent public X complaint posts about a brand into themes with the Desearch API.
-- [Forum Intent Board](forum-intent-board/README.md): Python CLI that lists public Hacker News and Reddit threads asking for a tool with the Desearch API.
+- [Forum Intent Board](forum-intent-board/README.md): **Existing customers only.** Python CLI that lists public Hacker News and Reddit threads asking for a tool with the Desearch API.
 - [Hashtag Shortlist](hashtag-shortlist/README.md): Python CLI that ranks candidate TikTok and Instagram hashtags for a niche by median likes, freshness and creator spread with the Desearch API.
 - [Hiring Signal Radar](hiring-signal-radar/README.md): Python CLI that finds companies hiring for a role from public posts and job pages with the Desearch API.
 - [Holiday Promo Watch](holiday-promo-watch/README.md): Python CLI that snapshots Black Friday promo wording on brand sites and social posts with the Desearch API.
 - [Reply Ledger](reply-ledger/README.md): Python CLI that turns a public X account's recent posts and replies into a reply ledger with the Desearch API.
 - [Investor Topic Tracker](investor-topic-tracker/README.md): Python CLI that builds a reading list of public investor posts on a topic with the Desearch API.
-- [Listicle Gap Finder](listicle-gap-finder/README.md): Python CLI that finds roundup pages naming competitors but not your brand with the Desearch API.
+- [Listicle Gap Finder](listicle-gap-finder/README.md): **Existing customers only.** Python CLI that finds roundup pages naming competitors but not your brand with the Desearch API.
 - [Posting Time Check](posting-time-check/README.md): Python CLI that scores posting time by weekday and hour for TikTok, Instagram and Facebook accounts with the Desearch API.
-- [Repo Buzz Tracker](repo-buzz-tracker/README.md): Python CLI that tracks public X posts and web pages mentioning a GitHub repo with the Desearch API.
-- [RAG Corpus Builder](rag-corpus-builder/README.md): Python CLI that builds a starter corpus from ranked web pages on a topic with the Desearch API.
+- [Repo Buzz Tracker](repo-buzz-tracker/README.md): **Existing customers only.** Python CLI that tracks public X posts and web pages mentioning a GitHub repo with the Desearch API.
+- [RAG Corpus Builder](rag-corpus-builder/README.md): **Existing customers only.** Python CLI that builds a starter corpus from ranked web pages on a topic with the Desearch API.
 - [Tweet Scraper to CSV](tweet-scraper-csv/README.md): Python CLI that writes public X posts for a query to a clean CSV with the Desearch API.
 - [Page to Markdown](page-to-markdown-api/README.md): Python CLI that turns a list of URLs into clean Markdown files with the Desearch API.
 - [SERP API Rank Checker](serp-api-rank-checker/README.md): Python CLI that reports the best rank a domain got for each keyword in the web results Desearch returned with the Desearch API.
@@ -156,32 +148,32 @@ These examples demonstrate how to use the Desearch SDK to perform various types 
 - [X Trends Dashboard](x-trends-dashboard/README.md): Python CLI that compares X trends across places and writes a static HTML dashboard with the Desearch API.
 - [Trending Hashtags Finder](trending-hashtags-finder/README.md): Python CLI that pulls X trend lists by location, keeps hashtags only, merges them across countries, checks activity on the latest posts and writes a use, cooling or skip verdict with the Desearch API.
 - [TikTok Scraper to CSV](tiktok-scraper-csv/README.md): export public TikToks for a keyword and hashtag to one clean CSV.
-- [Brand Mentions Finder](brand-mentions-finder/README.md): Saved prompt and Python CLI that lists third-party web pages and public X posts about a brand with the Desearch API.
+- [Brand Mentions Finder](brand-mentions-finder/README.md): **Existing customers only.** Saved prompt and Python CLI that lists third-party web pages and public X posts about a brand with the Desearch API.
 - [X Keyword Monitor](x-keyword-monitor/README.md): Saved prompt and Python CLI that lists new public X posts for a few keywords since the last check with the Desearch API.
 - [Podcast Guest Shortlist](podcast-guest-shortlist/README.md): Saved prompt and Python CLI that builds a podcast guest shortlist from public X posts and web pages with the Desearch API.
 - [TikTok Comments Export](tiktok-comments-export/README.md): export public comments from TikTok videos to one clean CSV.
 - [Tweet Search Web App](tweet-search-web-app/): one-page web app to search X posts with filters and export CSV.
-- [Reddit Search (MCP)](reddit-search-mcp/README.md): Saved prompt and Python CLI that searches Reddit threads on a topic through the Desearch MCP ai-search tool and prints links, a short summary and the cost.
-- [arXiv Paper Search to CSV](arxiv-paper-search-csv/README.md): search arXiv papers by topic and export one clean, deduplicated CSV.
+- [Reddit Search (MCP)](reddit-search-mcp/README.md): Saved prompt and Python CLI that uses Desearch Search with a Reddit domain filter and shows links, a short cited summary and cost.
+- [arXiv Paper Search to CSV](arxiv-paper-search-csv/README.md): **Existing customers only.** search arXiv papers by topic and export one clean, deduplicated CSV.
 - [X User Lookup App](x-user-lookup-app/): look up an X account's recent posts in a small web app or CLI and export CSV.
 - [Web Search API Quickstart](web-search-api-quickstart/): a tiny search endpoint and page on top of the Desearch web search API, with curl, Python and JS snippets.
 - [Find X Influencers (MCP)](find-x-influencers-mcp/README.md): Saved prompt and Python CLI that finds active X voices on a topic through the Desearch MCP x-search tool, ranked by posts and likes with follower counts.
 - [News Monitoring to CSV](news-monitoring-csv/README.md): track topics across the web and X and append only new items to one CSV.
 - [Launch Video Swipe File](launch-video-swipe-file/): collect product launch video posts from X into a CSV and Markdown swipe file.
 - [Directory Finder](directory-finder/README.md): type a category and get the directories that accept submissions, with a CSV and a shortlist.
-- [Hacker News Search App](hacker-news-search-app/): search Hacker News discussions with Desearch AI search (hackernews tool), export JSON or CSV.
+- [Hacker News Search App](hacker-news-search-app/): **Existing customers only.** search Hacker News discussions with Desearch AI search (hackernews tool), export JSON or CSV.
 - [Instagram Engagement Rate Calculator](instagram-engagement-rate-calculator/README.md): Python CLI that computes the engagement rate of a public Instagram account from its latest posts, with the formula shown and a split by format (image, carousel, video/reel), using the Desearch API.
-- [Content Ideas Finder (MCP)](content-ideas-finder-mcp/README.md): Saved prompt and Python CLI that turns questions from Reddit, Hacker News and X into a content plan with a source link per idea, through the Desearch MCP ai-search and x-search tools.
-- [AI Fact Checker](ai-fact-checker/): paste one claim and get web sources that back it or push back on it, a summary that keeps only cited sentences, and related X posts, in a small web app or CLI (deploys to Vercel).
-- [AI News Today Board](ai-news-today-board/README.md): Python script that builds a once-a-day board of AI posts and tech news pages from a fixed query plan, deduped, tagged by sub-query and marked new against a seen-links file, using the Desearch API.
-- [Article Summarizer (MCP)](article-summarizer-mcp/README.md): Saved prompt and Python CLI that reads one public article with the Desearch MCP extract tool and lists its key points and the numbers it mentions, quoted from the page, with optional links to other coverage through ai-search.
+- [Content Ideas Finder (MCP)](content-ideas-finder-mcp/README.md): **Existing customers only.** Saved prompt and Python CLI that turns questions from Reddit, Hacker News and X into a content plan with a source link per idea, through the Desearch MCP ai-search and x-search tools.
+- [AI Fact Checker](ai-fact-checker/): **Existing customers only.** paste one claim and get web sources that back it or push back on it, a summary that keeps only cited sentences, and related X posts, in a small web app or CLI (deploys to Vercel).
+- [AI News Today Board](ai-news-today-board/README.md): **Existing customers only.** Python script that builds a once-a-day board of AI posts and tech news pages from a fixed query plan, deduped, tagged by sub-query and marked new against a seen-links file, using the Desearch API.
+- [Article Summarizer (MCP)](article-summarizer-mcp/README.md): Saved prompt and Python CLI that reads one public article with the Desearch MCP extract tool and lists its key points and the numbers it mentions, quoted from the page, with optional links to other coverage through Search.
 - [AI Search Engine Web App](ai-search-engine-web-app/README.md): Small web app, JSON endpoint and CLI that search the web with the Desearch Search API (`POST /search`) and show ranked pages with their published date and best-matching passage, a date-range filter and a fast/balanced toggle, plus an optional answer shown only next to the links it cites. Deploys to Vercel.
-- [Web Links Search Demo](web-links-search-demo/README.md): Hosted live demo and JSON endpoint that send one prompt to the Desearch AI Search links endpoint (`POST /desearch/ai/search/links/web`) and show ranked web links with title, domain, snippet and date when the source has one, with per network limits and a cache. Deploys to Vercel.
+- [Web Links Search Demo](web-links-search-demo/README.md): Hosted live demo and JSON endpoint that send one query to the Desearch Search API (`POST /search`) and show ranked web links with title, domain, snippet and date when the source has one, with per network limits and a cache. Deploys to Vercel.
 - [Article Summarizer Demo](article-summarizer-demo/README.md): Hosted live demo and JSON endpoint that quote key article sentences and numbers with the Desearch extract endpoint, with per network limits and a cache. Deploys to Vercel.
 - [Reddit Search Demo](reddit-search-demo/README.md): Hosted live demo and JSON endpoint that list public Reddit threads with one Desearch web search, with per network limits and a cache. Deploys to Vercel.
 - [Who's Asking For It (MCP)](whos-asking-for-it/README.md): Social listening on X with a saved prompt and a Python CLI: recent public X posts about a topic, kept inside your date window, through the Desearch MCP x-search tool, with a rough first-pass label.
 - [TikTok Profile Analytics to CSV](tiktok-profile-analytics-csv/README.md): per-post metrics and a per-profile summary (posts per week, median views, engagement rate, best weekday) for a few public TikTok accounts.
-- [Wikipedia Primer (MCP)](wikipedia-primer/README.md): Wikipedia search API for agents through the Desearch MCP ai-search tool: a saved prompt and Python CLI that keep only real articles with matching titles and build a short primer with a link after each fact and an optional web cross-check.
+- [Wikipedia Primer (MCP)](wikipedia-primer/README.md): **Existing customers only.** Wikipedia search API for agents through the Desearch MCP ai-search tool: a saved prompt and Python CLI that keep only real articles with matching titles and build a short primer with a link after each fact and an optional web cross-check.
 - [Deep Research Report](deep-research-report/README.md): Python script that turns one research question into a cited, dated markdown report and source CSV, quoting sentences from pages returned by the Desearch Search API with their links and published dates.
 - [X Account Analytics](x-account-analytics/README.md): Python script that turns the latest posts of one public X account into a per-post engagement CSV and a markdown summary (engagement rate per view and per follower, posts per day, best weekday and hour, top posts, split by post type and media), using the Desearch API through the desearch-py SDK.
 - [Instagram API Quickstart](instagram-api-quickstart/README.md): Python CLI and curl/Python snippets that read public Instagram profiles, posts, comments and hashtag media with one Desearch API key, follow the cursor header for paging and print the cost of every call.

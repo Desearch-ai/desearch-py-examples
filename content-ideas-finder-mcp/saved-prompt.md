@@ -1,5 +1,7 @@
 # Saved prompt: Content Ideas Finder (Desearch MCP)
 
+> **Existing AI Search customers only.** This example uses a legacy search tool. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by Desearch, https://desearch.ai
 
 Works in an MCP client such as Claude or Cursor, connected to the hosted Desearch MCP server (`https://mcp.desearch.ai/mcp`, with your Desearch API key in the `Authorization` header). Setup: https://www.desearch.ai/docs/guide/sdk/mcp

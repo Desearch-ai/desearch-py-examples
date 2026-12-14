@@ -1,5 +1,7 @@
 # YouTube Angle Finder
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by [Desearch](https://desearch.ai).
 
 A small Python CLI for creators and marketers. Give it a niche or product question, and it finds YouTube videos on that topic with Desearch AI Search, then writes a short Markdown brief: **angles already covered** (with links to the videos that take them) and **gaps that look thin**. It prints the report, saves it to a file, and shows what the run cost.

@@ -4,7 +4,7 @@ Made by Desearch, https://desearch.ai
 
 Reads one public article with the MCP `extract` tool (plain text, no JavaScript
 rendering), picks 5 key sentences and up to 8 sentences that carry a number, and
-quotes them as written. With --related it also runs the MCP `ai-search` tool
+quotes them as written. With --related it also runs the MCP `search-api` tool
 (web) to list other pages that cover the same story.
 Nothing is rewritten: each bullet is a sentence from the text Desearch fetched.
 """
@@ -72,11 +72,11 @@ def title_from_url(url):
 
 
 def build_related_args(title):
-    """ai-search arguments to find other pages on the same story. No domain filters."""
+    """search-api arguments to find other pages on the same story. No domain filters."""
     t = " ".join((title or "").split())
     if not t:
         raise ValueError("title is empty")
-    return {"prompt": f"news and articles about: {t}", "tools": ["web"], "result_type": "ONLY_LINKS"}
+    return {"query": f"news and articles about: {t}", "count": 10}
 
 
 def parse_extract(content):
@@ -182,7 +182,7 @@ def numbers_mentioned(text, limit=8):
 
 
 def related_links(data, article_url, limit=3):
-    """Links from an ai-search response, skipping the article's own site."""
+    """Links from an search-api response, skipping the article's own site."""
     own = urllib.parse.urlparse(article_url).netloc.lower().removeprefix("www.")
     rows, seen = [], set()
     if not isinstance(data, dict):
@@ -263,8 +263,8 @@ def fetch(url, key, related=False, retries=1):
     ex = parse_extract(results[-1])
     if related and "text" in ex and not is_near_empty(ex["text"]):
         rargs = build_related_args(title_from_url(url))
-        results.append(asyncio.run(call_tools([("ai-search", rargs)], key))[0])
-        calls.append(("ai-search", rargs))
+        results.append(asyncio.run(call_tools([("search-api", rargs)], key))[0])
+        calls.append(("search-api", rargs))
     return calls, results
 
 
@@ -285,7 +285,7 @@ def summarize(url, calls, results, bullets=5):
 def main(argv=None):
     p = argparse.ArgumentParser(description="Summarize one article with the Desearch MCP extract tool")
     p.add_argument("url", help="a full link to a public article")
-    p.add_argument("--related", action="store_true", help="also list other pages on the same story (ai-search, web)")
+    p.add_argument("--related", action="store_true", help="also list other pages on the same story (search-api, web)")
     p.add_argument("--bullets", type=int, default=5, help="key sentences to keep (default 5)")
     p.add_argument("--key-file", default=DEFAULT_KEY_FILE)
     p.add_argument("--raw", help="save raw responses JSON to this file")
@@ -316,7 +316,7 @@ def main(argv=None):
     print(f"(key ...{key_fingerprint(key)})" if key else "(from saved run)")
     print(out)
     n_extract = sum(1 for t, _ in calls if t == "extract")
-    print(f"\nCalls: {n_extract} extract" + (f", 1 ai-search (${cost:.4f})" if len(calls) > n_extract else ""))
+    print(f"\nCalls: {n_extract} extract" + (f", 1 search-api (${cost:.4f})" if len(calls) > n_extract else ""))
 
 
 if __name__ == "__main__":

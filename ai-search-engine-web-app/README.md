@@ -8,7 +8,7 @@ It is one HTML page plus two JSON endpoints (`/api/search`, `/api/answer`) and a
 
 ## Desearch endpoints
 - `POST /search` (the Search API): `query`, `mode` (`fast` or `balanced`), `count` (10, 15 or 20), `start_date` / `end_date` (YYYY-MM-DD, filters on the page's published date), `highlights: true`. Each result has `url`, `title`, `published_date` (can be `null`) and `highlights` (the best-matching passage). The cost is in the JSON body as `cost_usd`.
-- `POST /desearch/ai/search` with `tools: ["web"]`, `streaming: false`, `result_type: "LINKS_WITH_FINAL_SUMMARY"`, `count: 10`: links plus a `completion` that cites them as `[n](url)`. Used only by the Answer button.
+- The Answer button makes another `POST /search` request with `summary: true`. Each `[n]` in `summary.text` points to an entry in `summary.citations`. The demo shows sentences only if their citations match pages from the answer response.
 
 ## Try the endpoint first
 ```bash
@@ -85,7 +85,7 @@ Capture makes exactly one search and one answer call, saving raw bodies and meta
 - `app.py`: local server and CLI. `test_core.py`: offline tests. `samples/`: a saved run.
 
 ## Cost
-In our runs (2026-10-19): **$0.005 per search** (`POST /search`, 10 results, either mode) and **$0.004 per answer** (`POST /desearch/ai/search`, web, count 10). Cached requests cost nothing. With the default $1.00 daily cap that is up to 200 uncached searches a day.
+Search and Answer each make one Search API request when uncached. The demo uses the cost reported by the API for its shared daily cap. Cached requests cost nothing.
 
 ## Known issues
 - `fast` and `balanced` returned the same 10 pages in a different order for all 5 queries we tried, and repeating the same `fast` search also changed the order. So the app does not promise a stable ranking. It shows the order the API returned and offers "newest first".

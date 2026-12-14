@@ -1,5 +1,7 @@
 # AI News Today Board
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by [Desearch](https://desearch.ai).
 
 A small Python script for analysts and founders who want one list a day of what's new in AI, with links, instead of scrolling feeds. It runs a fixed plan of five AI sub-queries against the Desearch API, keeps the latest X posts above a like threshold and pages from a short list of tech news sites, dedupes them, tags each item with its sub-query and remembers what you have already seen.

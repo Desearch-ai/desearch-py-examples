@@ -2,7 +2,7 @@
 
 Made by Desearch, https://desearch.ai
 
-Paste an article link and get the main points and the numbers it mentions, taken only from the text Desearch could fetch from the page. It uses the hosted Desearch MCP server: the `extract` tool reads the page as plain text, and the optional `ai-search` tool (web) finds other pages on the same story.
+Paste an article link and get the main points and the numbers it mentions, taken only from the text Desearch could fetch from the page. It uses the hosted Desearch MCP server: the `extract` tool reads the page as plain text, and the optional `search-api` tool (web) finds other pages on the same story.
 
 There are two ways to use it:
 - **No code:** paste `saved-prompt.md` into Claude or Cursor with the Desearch MCP server connected. Your assistant reads the article and writes 5 bullets plus "Numbers mentioned" (example: `sample_summary.md`).
@@ -26,14 +26,14 @@ python article_summarizer.py <link> --related             # also list other page
 python article_summarizer.py <link> --raw raw.json
 python article_summarizer.py <link> --from-raw raw.json   # rebuild the summary, no API calls
 ```
-Options: `--related` (one extra ai-search call), `--bullets` (key sentences to keep, default 5), `--raw` (save the responses), `--from-raw` (work offline from a saved file), `--key-file`.
+Options: `--related` (one extra search-api call), `--bullets` (key sentences to keep, default 5), `--raw` (save the responses), `--from-raw` (work offline from a saved file), `--key-file`.
 
 ## What it does
 1. `extract` with `format: "text"` and `js: false` on your link. If the page comes back with no content, it tries once more.
 2. If the text is under 150 words (a login page or an app shell, for example), it says so and stops instead of guessing.
 3. Picks the opening sentence plus the 4 sentences that share the most words with the rest of the article, in article order.
 4. Lists the sentences that carry figures written as digits (amounts, percentages, counts). Bare years are skipped. Footnote markers such as [1] do not count as figures. Short navigation notes, such as "For other uses, see ..." lines, are skipped.
-5. With `--related`: `ai-search` with `tools: ["web"]`, `result_type: "ONLY_LINKS"` and the words from the link, then shows up to 3 links from other sites.
+5. With `--related`: `search-api` with a `query` based on the words from the link, then shows up to 3 links from other sites.
 
 ## Sample output (2026-10-18)
 ```

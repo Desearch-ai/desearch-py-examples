@@ -17,7 +17,7 @@ How to search:
    b. ("alternative to" OR "switching from" OR "moving my newsletter") newsletter
    c. ("recommend" OR "looking for" OR "suggestions") ("newsletter platform" OR "newsletter tool")
    Swap in my own words from above.
-2. Call ai-search once with tools ["reddit"], result_type "ONLY_LINKS", and start_date / end_date set to my window, with a prompt like "people discussing [newsletter platforms], questions and opinions".
+2. Call search-api once with include_domains ["reddit.com"], count 10, summary false, and start_date / end_date set to my window as YYYY-MM-DD, with a query like "people discussing [newsletter platforms], questions and opinions".
 3. Check dates yourself. Drop any X post whose created_at is outside my window. Reddit results usually come back without a date: do not guess one. Put them in a separate list called "Reddit, date not confirmed".
 4. Remove duplicates (same URL or same author saying the same thing). Drop posts that have nothing to do with my topic.
 5. Read each post in full and put it in one group:

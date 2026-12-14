@@ -1,5 +1,7 @@
 # Arxiv Chatter Digest
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by Desearch · https://desearch.ai
 
 A small Python CLI: give it a research topic, get back `papers.csv` and a Markdown digest of recent arXiv papers Desearch returned and public X posts that named them.

@@ -2,9 +2,7 @@
 
 Made by Desearch, https://desearch.ai
 
-Saved prompt and tiny Python CLI that searches Reddit threads on a topic through the hosted Desearch MCP `ai-search` tool with `tools: ["reddit"]`, and prints the thread links plus a short summary.
-
-Why MCP: the REST API reference lists only `web` and `twitter` as `ai-search` sources (OpenAPI checked 2026-10-16), while the hosted MCP `ai-search` tool lists `reddit`. This example uses MCP.
+The prompt and Python CLI use the Desearch MCP `search-api` tool with `include_domains: ["reddit.com"]` to find indexed Reddit threads. Add a cited summary by default, or pass `--links-only` to get thread links alone.
 
 ## Setup
 ```
@@ -19,7 +17,9 @@ python reddit_search.py "What do people recommend for keeping houseplants alive 
 python reddit_search.py "houseplants winter care tips" --links-only --raw out.json
 ```
 
-## Sample output (2026-10-16)
+## Historical sample output (2026-10-16)
+
+The output below was recorded before switching this example to Search.
 ```
 1. (title hidden by Reddit login page)
    https://www.reddit.com/r/houseplants/comments/17n2iii/what_are_the_unspoken_rules_of_caring_for/

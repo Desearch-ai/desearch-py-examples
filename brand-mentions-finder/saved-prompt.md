@@ -1,5 +1,7 @@
 # Saved prompt: Brand Mentions Finder
 
+> **Existing AI Search customers only.** This example uses a legacy search tool. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by [Desearch](https://desearch.ai).
 
 Paste this into Claude or Cursor with the Desearch MCP server (`https://mcp.desearch.ai/mcp`) connected. Send your API key in the `Authorization` header as `Bearer <key>`. Fill in the lines at the top.

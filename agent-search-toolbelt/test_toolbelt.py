@@ -12,7 +12,7 @@ def result(payload, is_error=False):
     return NS(content=[NS(type="text", text=text)], is_error=is_error, meta=None)
 
 
-LINKS = {"search_results": [{"title": f"Page {i}", "link": f"https://example.org/{i}", "snippet": "tide pools"} for i in range(5)],
+LINKS = {"results": [{"title": f"Page {i}", "url": f"https://example.org/{i}", "highlights": ["tide pools"]} for i in range(5)],
          "cost_usd": 0.004, "usage_count": 10}
 PAGE = json.dumps("Tide pools form when the tide goes out and seawater stays in rock hollows. Other text here is long enough.")
 POSTS = [{"url": "https://x.com/a/status/1", "text": "Tide pools at dawn \u2014 so calm", "created_at": "Fri Oct 09 05:00:00 +0000 2026"}]
@@ -23,12 +23,12 @@ class FakeSession:
         self.sent, self.extract_plan = [], list(extract_plan or [])
 
     async def list_tools(self):
-        names = ["ai-search", "web-search", "web-links-search", "extract", "x-search", "web-crawl"]
+        names = ["ai-search", "web-search", "search-api", "extract", "x-search", "web-crawl"]
         return NS(tools=[NS(name=n, description=n, inputSchema={"type": "object"}) for n in names])
 
     async def call_tool(self, name, args):
         self.sent.append((name, args))
-        if name == "web-links-search":
+        if name == "search-api":
             return result(LINKS)
         if name == "extract":
             return self.extract_plan.pop(0) if self.extract_plan else result(PAGE)
@@ -49,7 +49,7 @@ def test_parse_result_json_string_and_plain_text():
 
 
 def test_cost_fields_reported_estimated_and_error():
-    assert h.cost_fields("web-links-search", LINKS)["cost_usd"] == 0.004
+    assert h.cost_fields("search-api", LINKS)["cost_usd"] == 0.004
     est = h.cost_fields("extract", "some page text")
     assert est["cost_usd"] is None and est["est_cost_usd"] == h.REST_RATES["extract"]
     assert h.cost_fields("x-search", [{}] * 3)["est_cost_usd"] == pytest.approx(10 * h.REST_RATES["x-search"])
@@ -82,7 +82,8 @@ def test_scripted_loop_retries_empty_extract_once_and_logs(tmp_path, monkeypatch
     tb = Toolbelt(s, log, raw_dir=tmp_path / "raw")
     md = run(scripted(tb, "how do tide pools form", top=3, x_days=7))
     tools = [n for n, _ in s.sent]
-    assert tools == ["web-links-search", "extract", "extract", "extract", "extract", "extract", "x-search"]
+    assert tools == ["search-api", "extract", "extract", "extract", "extract", "extract", "x-search"]
+    assert s.sent[0][1] == {"query": "how do tide pools form", "highlights": True, "count": 10}
     assert all(a["js"] is False and a["format"] == "text" for n, a in s.sent if n == "extract")
     assert "start_date" in s.sent[-1][1] and "end_date" in s.sent[-1][1]
     assert "https://example.org/0" in md and "https://example.org/2" in md and "https://x.com/a/status/1" in md

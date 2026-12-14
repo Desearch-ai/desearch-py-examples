@@ -8,11 +8,10 @@ API_KEY = os.environ["DESEARCH_API_KEY"]
 
 
 async def main():
-    # desearch-py 1.2.1: ai_x_links_search(prompt, count)
-    # posts to POST /desearch/ai/search/links/twitter.
+    # GET /twitter returns posts, including their URLs.
     async with Desearch(api_key=API_KEY) as desearch:
-        result = await desearch.ai_x_links_search(prompt="Bittensor", count=10)
-        print(result)
+        posts = await desearch.x_search(query="Bittensor", sort="Latest", count=10)
+        print(posts)
 
 
 if __name__ == "__main__":
