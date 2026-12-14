@@ -1,5 +1,7 @@
 # Forum Intent Board
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by [Desearch](https://desearch.ai).
 
 Which public forum threads in your niche are people asking for a tool, a recommendation or an alternative? This script sends 5 to 8 niche keywords to the hosted Desearch MCP server (`ai-search`), once with the `hackernews` source and once with the `reddit` source per keyword, and writes every link to `forum_hits.csv`. Plain rules in the code ("looking for", "alternative to", "recommend", "how do I", "any tool", "switching from" and a few more) score each row for intent, and the top rows go to a short board a human can open today.

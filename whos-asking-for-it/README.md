@@ -34,7 +34,7 @@ Rank | Intent | Date | Who | What they said | Link
 ```
 
 ## No-code version
-Paste the prompt in `saved-prompt.md` into Cursor or Claude with the Desearch MCP server connected (`https://mcp.desearch.ai/mcp`, key in the `Authorization` header). The prompt reads each post in full and groups it as Asks, Complaints, Opinions, or Promo and news, in tables with links, keeps your date window, and adds a Reddit pass through `ai-search` as a separate "date not confirmed" list.
+Paste the prompt in `saved-prompt.md` into Cursor or Claude with the Desearch MCP server connected (`https://mcp.desearch.ai/mcp`, key in the `Authorization` header). The prompt reads each post in full and groups it as Asks, Complaints, Opinions, or Promo and news, in tables with links, keeps your date window, and adds a Reddit pass through `search-api` restricted to reddit.com as a separate "date not confirmed" list.
 
 ## Tests (offline, no key needed)
 ```

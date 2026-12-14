@@ -1,22 +1,23 @@
-"""Search Reddit through the hosted Desearch MCP `ai-search` tool.
+"""Search Reddit through the hosted Desearch MCP `search-api` tool.
 
 Made by Desearch, https://desearch.ai
-Reddit is a source of the MCP ai-search tool only, so this script talks to MCP.
+Use a domain filter to find pages from Reddit through the Desearch web index.
 """
 import argparse
 import asyncio
 import json
 import os
 import sys
+from urllib.parse import urlsplit
 
 MCP_URL = "https://mcp.desearch.ai/mcp"
 
 
-def build_args(topic, result_type="LINKS_WITH_FINAL_SUMMARY"):
-    """Arguments for the ai-search tool with Reddit as the only source."""
+def build_args(topic, summary=True):
+    """Arguments for web search restricted to Reddit."""
     if not topic or not topic.strip():
         raise ValueError("topic is empty")
-    return {"prompt": topic.strip(), "tools": ["reddit"], "result_type": result_type}
+    return {"query": topic.strip(), "include_domains": ["reddit.com"], "summary": summary, "count": 10}
 
 
 def parse_result(content):
@@ -34,20 +35,27 @@ def parse_result(content):
 def reddit_links(data):
     """Collect reddit.com links from the response, wherever the API put them."""
     found = []
-    for key in ("search", "reddit_search", "reddit_search_results"):
-        val = data.get(key)
-        if isinstance(val, dict):
-            val = val.get("organic_results") or val.get("results") or []
-        for r in val or []:
-            if isinstance(r, dict) and "reddit.com" in (r.get("link") or r.get("url") or ""):
-                title = r.get("title", "")
-                if title.strip() == "Welcome to Reddit":
-                    title = "(title hidden by Reddit login page)"
-                found.append({"title": title, "link": r.get("link") or r.get("url")})
+    for row in data.get("results") or []:
+        if not isinstance(row, dict):
+            continue
+        link = row.get("url")
+        if not isinstance(link, str):
+            continue
+        try:
+            parsed = urlsplit(link)
+        except ValueError:
+            continue
+        host = parsed.hostname or ""
+        if parsed.scheme not in ("http", "https") or (host != "reddit.com" and not host.endswith(".reddit.com")):
+            continue
+        title = row.get("title") or ""
+        if title.strip() == "Welcome to Reddit":
+            title = "(title hidden by Reddit login page)"
+        found.append({"title": title, "link": link})
     return found
 
 
-async def search(topic, key, result_type="LINKS_WITH_FINAL_SUMMARY"):
+async def search(topic, key, summary=True):
     from mcp import ClientSession
     from mcp.client.streamable_http import streamable_http_client
     from mcp.shared._httpx_utils import create_mcp_http_client
@@ -56,7 +64,7 @@ async def search(topic, key, result_type="LINKS_WITH_FINAL_SUMMARY"):
             streamable_http_client(MCP_URL, http_client=hc) as streams:
         async with ClientSession(streams[0], streams[1]) as s:
             await s.initialize()
-            res = await s.call_tool("ai-search", build_args(topic, result_type),
+            res = await s.call_tool("search-api", build_args(topic, summary),
                                     read_timeout_seconds=180)
             content = [c.model_dump() for c in res.content]
             return parse_result(content)
@@ -71,15 +79,17 @@ def main(argv=None):
     key = os.environ.get("DESEARCH_API_KEY")
     if not key:
         sys.exit("Set DESEARCH_API_KEY (get one at console.desearch.ai)")
-    rt = "ONLY_LINKS" if a.links_only else "LINKS_WITH_FINAL_SUMMARY"
-    data = asyncio.run(search(a.topic, key, rt))
+    data = asyncio.run(search(a.topic, key, summary=not a.links_only))
     if a.raw:
         with open(a.raw, "w") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
     for i, r in enumerate(reddit_links(data), 1):
         print(f"{i}. {r['title']}\n   {r['link']}")
-    if data.get("completion"):
-        print("\nSummary:\n" + str(data["completion"]))
+    summary = data.get("summary")
+    if isinstance(summary, dict) and summary.get("text"):
+        print("\nSummary:\n" + summary["text"])
+        for citation in summary.get("citations", []):
+            print(f"[{citation['index']}] {citation['url']}")
     if "cost_usd" in data:
         print(f"\nCost: ${data['cost_usd']}")
 

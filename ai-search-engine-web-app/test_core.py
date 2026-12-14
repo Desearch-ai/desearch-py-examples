@@ -54,7 +54,7 @@ def test_search_body():
     assert b == {"query": "q x", "mode": "fast", "count": 10, "highlights": True, "start_date": "2026-10-12"}
     assert set(b) == {"query", "mode", "count", "highlights", "start_date"}
     a = core.answer_body("q x")
-    assert a["tools"] == ["web"] and a["streaming"] is False and a["result_type"] == "LINKS_WITH_FINAL_SUMMARY"
+    assert a == {"query": "q x", "mode": "fast", "count": 10, "highlights": True, "summary": True}
 
 
 def test_clean_results_dates_dedupe_window():
@@ -83,6 +83,20 @@ def test_citations_keep_only_own_links():
     r = core.check_citations(comp, links)
     assert [l["text"] for l in r["lines"]] == ["Fact one.", "Fact three."]
     assert r["hidden"] == 2
+
+
+def test_search_summary_uses_only_its_numbered_citations():
+    body = {
+        "results": [res("https://a.org/1", "Token buckets", None)],
+        "summary": {
+            "text": "Use a token bucket [1]. An unknown citation [2]. No citation here.",
+            "citations": [{"index": 1, "url": "https://a.org/1"}, {"index": 2, "url": "https://other.org/2"}],
+        },
+    }
+    answer = core.build_answer("token bucket", body)
+    assert answer["summary"]["lines"] == [{"text": "Use a token bucket.", "cites": ["https://a.org/1"]}]
+    assert answer["summary"]["hidden"] == 2
+    assert not answer["declined"]
 
 
 def test_build_answer_declined_template():
@@ -136,15 +150,13 @@ class FakeClient:
         self.calls, self.status, self.cost = [], status, cost
 
     def search(self, payload, tag="search"):
-        self.calls.append(("search", payload))
+        self.calls.append((tag, payload))
+        if tag == "answer":
+            body = {"results": [{"url": "https://a.org/1", "title": "rate limiting guide", "highlights": ["rate limiting"]}],
+                    "summary": {"text": "Use a token bucket [1].", "citations": [{"index": 1, "url": "https://a.org/1"}]}}
+            return self.status, body, {"cost": 0.004, "latency_s": 9.0}
         body = {"results": [res("https://a.org/1", "A", "2026-10-15"), res("https://b.org/2", "B", None)], "cost_usd": self.cost}
         return self.status, body, {"cost": self.cost, "latency_s": 0.3}
-
-    def ai_search(self, payload, tag="answer"):
-        self.calls.append(("answer", payload))
-        body = {"search": [{"link": "https://a.org/1", "title": "rate limiting guide", "snippet": "rate limiting"}],
-                "completion": "Use a token bucket [1](https://a.org/1)."}
-        return self.status, body, {"cost": 0.004, "latency_s": 9.0}
 
 
 def engine(**kw):
@@ -189,7 +201,7 @@ def test_handle_answer():
     code, h, text = e.handle_answer({"q": "rate limiting"}, "ip")
     d = json.loads(text)
     assert code == 200 and h["Cache-Control"] == CACHE_HEADER and d["summary"]["lines"][0]["text"] == "Use a token bucket."
-    assert e._client.calls[0][1]["tools"] == ["web"]
+    assert e._client.calls[0] == ("answer", core.answer_body("rate limiting"))
 
 
 def test_missing_key_is_a_clean_503(monkeypatch):

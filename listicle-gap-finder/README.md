@@ -1,5 +1,7 @@
 # Listicle Gap Finder
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by [Desearch](https://desearch.ai).
 
 Give it your brand, 3 to 5 competitor names and 5 to 8 buyer searches ("best <category> tools 2026", "<rival> alternatives"). It collects the pages that rank for these searches with the Desearch API, reads each page, counts which brands it names, and flags the "gap" pages: pages that name 2 or more of your competitors but not you. Output: a Markdown outreach list, a CSV with one row per page, a mentions chart and a cost CSV.

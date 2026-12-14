@@ -1,5 +1,7 @@
 # Saved prompt: Wikipedia Primer
 
+> **Existing AI Search customers only.** This example uses a legacy search tool. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Paste into Cursor or Claude with the Desearch MCP server connected. Change the three bracketed lines first.
 
 ```

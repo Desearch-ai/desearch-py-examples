@@ -1,5 +1,7 @@
 # Morning Topic Brief
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by Desearch. Built on the [Desearch API](https://desearch.ai) (https://desearch.ai).
 
 A small Python script that, every morning, runs one Desearch AI Search per topic over the last 24 hours (web, X, Reddit, Hacker News), and turns the answers into one Markdown digest with cited links. It writes the digest to a file, prints it, and can send it to a Telegram chat.

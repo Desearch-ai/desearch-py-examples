@@ -1,5 +1,7 @@
 # Repo Buzz Tracker
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by Desearch · https://desearch.ai
 
 A small Python CLI for open-source maintainers: give it a GitHub `owner/repo`, get back `mentions.csv` and a day-by-day `buzz.md` built from the public posts and pages Desearch returned for that repo.

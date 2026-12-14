@@ -8,15 +8,11 @@ API_KEY = os.environ["DESEARCH_API_KEY"]
 
 
 async def main():
-    # desearch-py 1.2.1: ai_web_links_search(prompt, tools, count)
-    # posts to POST /desearch/ai/search/links/web. This example uses the web tool.
+    # POST /search returns ranked web results.
     async with Desearch(api_key=API_KEY) as desearch:
-        result = await desearch.ai_web_links_search(
-            prompt="Bittensor",
-            tools=["web"],
-            count=10,
-        )
-        print(result)
+        result = await desearch.search_api("Bittensor", count=10)
+        for page in result.results:
+            print(page.title, page.url)
 
 
 if __name__ == "__main__":

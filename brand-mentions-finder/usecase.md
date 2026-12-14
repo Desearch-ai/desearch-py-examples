@@ -1,5 +1,7 @@
 # Use case: see what others say about your brand this month
 
+> **Existing AI Search customers only.** This example uses a legacy search tool. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by [Desearch](https://desearch.ai).
 
 **Who:** a founder, marketer or PR person who wants a monthly list of third-party pages and X posts about their brand.

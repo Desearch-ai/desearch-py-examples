@@ -1,5 +1,7 @@
 # Token Narrative Pulse
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by Desearch ([https://desearch.ai](https://desearch.ai))
 
 A small Python script for crypto analysts. For a token watchlist it pulls the last 24 hours of X posts and finds Reddit threads through Desearch web search. Reddit links are not limited to the last 24 hours. It writes a daily Markdown report, a CSV of X posts and a PNG chart.
