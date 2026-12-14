@@ -90,6 +90,12 @@ def main(argv=None):
         print("\nSummary:\n" + summary["text"])
         for citation in summary.get("citations", []):
             print(f"[{citation['index']}] {citation['url']}")
+    meta = data.get("meta")
+    notices = meta.get("notices") if isinstance(meta, dict) else None
+    if isinstance(notices, list):
+        for notice in notices:
+            if isinstance(notice, str) and notice.strip():
+                print(f"Notice: {notice}")
     if "cost_usd" in data:
         print(f"\nCost: ${data['cost_usd']}")
 

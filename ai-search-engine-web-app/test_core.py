@@ -99,6 +99,26 @@ def test_search_summary_uses_only_its_numbered_citations():
     assert not answer["declined"]
 
 
+def test_search_summary_attaches_citations_after_the_full_stop_to_the_previous_sentence():
+    body = {
+        "results": [res(f"https://a.org/{index}", "A source", None) for index in (1, 2, 5)],
+        "summary": {
+            "text": (
+                "Validators reward contributions. [1][5] No sources for this claim. "
+                "Unknown source follows. [99] Miners provide services. [2]"
+            ),
+            "citations": [{"index": index, "url": f"https://a.org/{index}"} for index in (1, 2, 5)],
+        },
+    }
+    summary = core.build_answer("validators and miners", body)["summary"]
+    assert summary["lines"] == [
+        {"text": "Validators reward contributions.", "cites": ["https://a.org/1", "https://a.org/5"]},
+        {"text": "Miners provide services.", "cites": ["https://a.org/2"]},
+    ]
+    assert summary["hidden"] == 2
+    assert summary["cited_urls"] == ["https://a.org/1", "https://a.org/5", "https://a.org/2"]
+
+
 def test_build_answer_declined_template():
     body = {"search": [{"link": "https://a.org/py", "title": "Python 3.14 free threading benchmarks", "snippet": "performance"},
                        {"link": "https://b.org/py", "title": "Python 3.14 free threading performance", "snippet": ""}],

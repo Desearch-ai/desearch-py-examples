@@ -51,3 +51,15 @@ def test_main_needs_key(monkeypatch):
     monkeypatch.delenv("DESEARCH_API_KEY", raising=False)
     with pytest.raises(SystemExit):
         rs.main(["houseplants"])
+
+
+
+def test_main_prints_search_notices(monkeypatch, capsys):
+    async def search(topic, key, summary):
+        assert topic == "houseplants" and summary
+        return {"results": [], "meta": {"notices": ["Few pages for reddit.com in our index"]}}
+
+    monkeypatch.setenv("DESEARCH_API_KEY", "fixture-key")
+    monkeypatch.setattr(rs, "search", search)
+    rs.main(["houseplants"])
+    assert "Notice: Few pages for reddit.com in our index" in capsys.readouterr().out

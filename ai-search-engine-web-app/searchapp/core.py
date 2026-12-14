@@ -172,15 +172,29 @@ def check_citations(completion, links, indexed_urls=None):
     if not text:
         return {"lines": [], "hidden": 0, "cited_urls": []}
     pattern = CITE if indexed_urls is None else NUMBERED_CITE
+    leading_citations = re.compile(rf"^(?:(?:{pattern.pattern})\s*)+")
+    sentences = []
+    for fragment in re.split(r"(?<=[.!?])(?:\s+(?=[A-Z\[])|(?=\[\d))", text):
+        # Search can place a group after the full stop. Keep those URLs with the sentence they support.
+        group = leading_citations.match(fragment)
+        if group:
+            if sentences:
+                sentences[-1] += " " + group.group().strip()
+            fragment = fragment[group.end():].strip()
+        if fragment:
+            sentences.append(fragment)
+
     keep, hidden, cited = [], 0, []
-    for p in re.split(r"(?<=[.!?])\s+(?=[A-Z\[])", text):
-        matches = pattern.findall(p)
+    for sentence in sentences:
+        matches = pattern.findall(sentence)
         cs = [u for _, u in matches] if indexed_urls is None else [indexed_urls.get(index, "") for index in matches]
-        valid = bool(cs) and all(u and norm_url(u) in urls for u in cs)
-        if valid:
-            keep.append({"text": re.sub(r"\s+([.,;:!?])", r"\1", pattern.sub("", p)).strip(), "cites": cs})
+        wording = re.sub(r"\s+([.,;:!?])", r"\1", pattern.sub("", sentence)).strip()
+        if not wording:
+            continue
+        if cs and all(u and norm_url(u) in urls for u in cs):
+            keep.append({"text": wording, "cites": cs})
             cited += [u for u in cs if u not in cited]
-        elif matches or len(p) > 3:
+        elif matches or len(wording) > 3:
             hidden += 1
     return {"lines": keep, "hidden": hidden, "cited_urls": cited}
 
