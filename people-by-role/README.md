@@ -68,8 +68,8 @@ The CLI stops with a message and a non-zero exit code, and writes no `people.csv
 
 A task that ends as `partial` still writes the people it delivered and says that the list may be short.
 
-## Cost
-COST_PLACEHOLDER
+## Cost (measured 2026-12-26)
+One run with `--count 5` held $0.075 when the order was created (`X-Desearch-Cost-Usd: 0.075`). The task found 3 people (`rounds_exhausted`) and settled at $0.045, which is $0.015 per person delivered. Sending the same order again with `--resume` returned `200` with `X-Desearch-Cost-Usd: 0`. The published rate is on the [pricing page](https://desearch.ai/pricing?utm_source=github&utm_medium=referral&utm_campaign=people-by-role). Polling and reading results are free. The script never sets `max_cost_usd`, so only people delivered are billed.
 
 ## Tests
 ```bash
