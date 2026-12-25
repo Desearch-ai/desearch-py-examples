@@ -31,7 +31,7 @@ flizpay.de,Fliz Pay GmbH,DE,95,Fliz Pay is a Berlin-based payments and financial
 kadmos.io,Kadmos Technologies GmbH,DE,92,"Kadmos is a Berlin-based payments fintech providing automated cross-border salary and payroll payments, e-wallet access, and payment management for shipping companies and migrant workers."
 ```
 
-`summary.json` (task ID replaced):
+`summary.json` (task ID replaced), as rewritten by the `--resume` run below, so `create_http_status` is `200`; the first order got `202`:
 
 ```json
 {
