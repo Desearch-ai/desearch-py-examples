@@ -1,0 +1,6 @@
+runs/
+items.csv
+items.json
+.venv/
+__pycache__/
+.pytest_cache/
