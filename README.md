@@ -123,6 +123,7 @@ These examples demonstrate how to use the Desearch SDK to perform various types 
 ## Example apps
 
 - [Company Shortlist](company-shortlist/README.md): Python CLI that turns a plain-language description into a shortlist of companies sorted by fit score, with country and contact filters, as CSV and JSON, using the Desearch Company Search API.
+- [People by Role](people-by-role/README.md): Python CLI that finds LinkedIn members by a role described in plain words and writes them sorted by fit score, with what their profile confirms, as CSV and JSON, using the Desearch People Search API.
 - [Monitor Results](monitor-results/README.md): Python CLI that reads the items a monitor has kept, page by page, and writes source, dates, score, title and URL as CSV and JSON, using the Desearch Monitors API. Read only.
 - [Morning Topic Brief](morning-topic-brief/README.md): Python CLI that builds a morning brief on chosen topics with the Desearch API.
 - [Token Narrative Pulse](token-narrative-pulse/README.md): Python CLI that tracks X narrative and mention volume for crypto tokens with the Desearch API.
