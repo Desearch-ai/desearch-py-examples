@@ -8,7 +8,7 @@ Run on 2026-12-26 at 00:51 (Asia/Tbilisi), from a clean virtual environment, fol
 python people.py --query "Heads of data engineering at fintech companies" --country DE --min-score 60 --count 5
 ```
 
-The people found are real, so every name, headline, company, location, profile link and score summary below is replaced with a neutral placeholder such as `<name 1>`. Scores, verdicts, reasons and all task fields are as the run returned them. The task ID is replaced too.
+The people found are real, so every name, headline, company, location, profile link, score summary and check reason below is replaced with a neutral placeholder such as `<name 1>` or `<reason 2>`. Scores, criteria, verdicts and all task fields are as the run returned them. The task ID is replaced too.
 
 Terminal (polling lines trimmed, person lines replaced):
 
@@ -30,8 +30,8 @@ completion_reason=rounds_exhausted coverage_limited=False warnings=partial_enric
 ```csv
 score,fully_verified,enrichment,name,headline,company,location,url,score_summary,unconfirmed
 84,True,ok,<name 1>,<headline 1>,<company 1>,<location 1>,<url 1>,<score summary 1>,none
-80,False,ok,<name 2>,<headline 2>,<company 2>,<location 2>,<url 2>,<score summary 2>,"Profile fit: Head of Data Engineering at fintech companies: unknown (Analytics leadership and engineering hiring, exact head role unclear.)"
-65,False,failed,<name 3>,<headline 3>,unknown,unknown,<url 3>,<score summary 3>,Profile fit: based in Germany: unknown (Berlin experience does not prove current Germany location.)
+80,False,ok,<name 2>,<headline 2>,<company 2>,<location 2>,<url 2>,<score summary 2>,Profile fit: Head of Data Engineering at fintech companies: unknown (<reason 2>)
+65,False,failed,<name 3>,<headline 3>,unknown,unknown,<url 3>,<score summary 3>,Profile fit: based in Germany: unknown (<reason 3>)
 ```
 
 The third person's profile could not be read after the search (`enrichment` is `failed`), so the API returned no company or location for them and both are written as `unknown`.
