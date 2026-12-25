@@ -102,8 +102,8 @@ def search_body(q, mode="fast", count=10, start=None, end=None):
 
 
 def answer_body(q):
-    """POST /desearch/ai/search body for the Answer button: web only, one JSON response with links + completion."""
-    return {"prompt": q, "tools": ["web"], "streaming": False, "result_type": "LINKS_WITH_FINAL_SUMMARY", "count": 10}
+    """Request a cited answer from the same web search endpoint."""
+    return {**search_body(q), "summary": True}
 
 
 def cache_key(kind, **parts):
@@ -162,23 +162,39 @@ def key_terms(text):
     return out
 
 
-def check_citations(completion, links):
-    """Splits the completion into sentences and keeps those whose [n](url) citations all point at a link the same
-    answer call returned. Uncited or mis-cited sentences are hidden and counted."""
+NUMBERED_CITE = re.compile(r"\[(\d+)\]")
+
+
+def check_citations(completion, links, indexed_urls=None):
+    """Show only sentences whose citation URLs belong to the same response."""
     urls = {norm_url(u) for u in links}
     text = _txt(completion)
     if not text:
         return {"lines": [], "hidden": 0, "cited_urls": []}
+    pattern = CITE if indexed_urls is None else NUMBERED_CITE
+    leading_citations = re.compile(rf"^(?:(?:{pattern.pattern})\s*)+")
+    sentences = []
+    for fragment in re.split(r"(?<=[.!?])(?:\s+(?=[A-Z\[])|(?=\[\d))", text):
+        # Search can place a group after the full stop. Keep those URLs with the sentence they support.
+        group = leading_citations.match(fragment)
+        if group:
+            if sentences:
+                sentences[-1] += " " + group.group().strip()
+            fragment = fragment[group.end():].strip()
+        if fragment:
+            sentences.append(fragment)
+
     keep, hidden, cited = [], 0, []
-    for p in re.split(r"(?<=[.!?])\s+(?=[A-Z\[])", text):
-        cs = CITE.findall(p)
-        ok = bool(cs) and all(norm_url(u) in urls for _, u in cs)
-        if ok:
-            keep.append({"text": re.sub(r"\s+([.,;:!?])", r"\1", CITE.sub("", p)).strip(), "cites": [u for _, u in cs]})
-            cited += [u for _, u in cs if u not in cited]
-        elif cs and not CITE.sub("", p).strip(" .") and keep and all(norm_url(u) in urls for _, u in cs):
-            keep[-1]["cites"] += [u for _, u in cs]          # trailing citation-only fragment
-        elif cs or len(p) > 3:
+    for sentence in sentences:
+        matches = pattern.findall(sentence)
+        cs = [u for _, u in matches] if indexed_urls is None else [indexed_urls.get(index, "") for index in matches]
+        wording = re.sub(r"\s+([.,;:!?])", r"\1", pattern.sub("", sentence)).strip()
+        if not wording:
+            continue
+        if cs and all(u and norm_url(u) in urls for u in cs):
+            keep.append({"text": wording, "cites": cs})
+            cited += [u for u in cs if u not in cited]
+        elif matches or len(wording) > 3:
             hidden += 1
     return {"lines": keep, "hidden": hidden, "cited_urls": cited}
 
@@ -187,7 +203,19 @@ def build_answer(q, body, search_urls=None):
     """Answer panel data. The completion is shown only as sentences tied to the answer's own links. 'no strong
     sources' when fewer than two links hold most of the query's key terms. 'declined' when the service sent its fixed
     "Closest on-topic source reviewed" reply instead of a summary."""
-    items = [x for x in (body.get("search") or []) if isinstance(x, dict) and x.get("link")] if isinstance(body, dict) else []
+    body = body if isinstance(body, dict) else {}
+    indexed_urls = None
+    if "results" in body:
+        items = [{"link": row["url"], "title": row["title"], "snippet": row["passage"], "published_date": row["published_date"]}
+                 for row in clean_results(body)[0]]
+        summary = body.get("summary") or {}
+        comp = _txt(summary.get("text"))
+        indexed_urls = {str(c["index"]): c["url"] for c in summary.get("citations", [])
+                        if isinstance(c, dict) and isinstance(c.get("index"), int) and isinstance(c.get("url"), str)}
+    else:
+        # Old saved fixture captures still use the previous response shape.
+        items = [x for x in (body.get("search") or []) if isinstance(x, dict) and x.get("link")]
+        comp = _txt(body.get("completion"))
     terms = key_terms(q)
     links, seen = [], set()
     for x in items:
@@ -200,12 +228,11 @@ def build_answer(q, body, search_urls=None):
         links.append({"n": len(links) + 1, "title": _txt(x.get("title")) or u, "url": u,
                       "domain": (urllib.parse.urlsplit(u).hostname or "").removeprefix("www."),
                       "published_date": (_txt(x.get("published_date"))[:10] or None), "term_share": round(share, 2)})
-    comp = _txt(body.get("completion") if isinstance(body, dict) else "")
-    declined = bool(DECLINED.search(comp))
+    declined = indexed_urls is None and bool(DECLINED.search(comp))
     if declined:   # show what the service said, quoted without its citation, and no summary lines
         summ = {"lines": [], "hidden": 0, "cited_urls": [u for _, u in CITE.findall(comp)]}
     else:
-        summ = check_citations(comp, [l["url"] for l in links])
+        summ = check_citations(comp, [l["url"] for l in links], indexed_urls)
     strong = sum(1 for l in links if l["term_share"] >= STRONG_SHARE)
     su = {norm_url(u) for u in (search_urls or [])}
     return {"query": q, "links": links, "summary": summ, "strong": strong, "declined": declined,

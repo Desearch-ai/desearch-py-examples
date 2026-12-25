@@ -10,7 +10,7 @@ https://web-links-search.demos.desearch.ai (once deployed)
 
 `GET /api/search?prompt=open+source+vector+databases&count=3` accepts a normalized prompt of 1 to 200 characters and a count from 1 to 10, default 10. Control characters are rejected. Validation happens before any state, limits or upstream access and costs $0.
 
-Each uncached live search makes one POST to `https://api.desearch.ai/desearch/ai/search/links/web`, with a server-only raw Authorization key and body `{"prompt": "...", "tools": ["web"], "count": 10}`. The upstream requires at least ten, so the server always requests ten and slices the shaped rows to the requested count. No retries or redirects; timeout is 50 seconds. Only public result fields are returned.
+Each uncached live search makes one POST to `https://api.desearch.ai/search`, with a server-only raw Authorization key and body `{"query": "...", "highlights": true, "count": 10}`. The server always requests ten for the shared cache and slices the shaped rows to the requested count. No retries or redirects; timeout is 50 seconds. Only public result fields are returned.
 
 ## Limits and cache
 
@@ -20,7 +20,7 @@ Uncached live requests require `DEMO_LIVE=1`. Missing configuration, disabled li
 
 Cost priority: valid case-insensitive `X-Desearch-Cost-Usd` header, body `cost_usd`, then fallback $0.005. Failed calls are accounted for too. The fallback is reserved before calling upstream, then adjusted to actual cost. Reservations are not atomic across instances; concurrent calls or costs beyond the remaining budget can exceed the cap. Failed adjustments leave the reservation recorded. Responses include `cost_usd_this_request` and the cost header, with `no-store`.
 
-A live search cost $0.004 in a test run on 2026-10-26 (from the X-Desearch-Cost-Usd header).
+The demo shows the reported cost of each request when it is available.
 
 ## Run locally
 

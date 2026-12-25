@@ -1,5 +1,7 @@
 # AI Answer Check (Desearch API example)
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by Desearch. Built with the [Desearch API](https://desearch.ai) (https://desearch.ai).
 
 A small Python CLI that asks your buyers' questions to an AI answer built from live web and X sources (Desearch AI Search) and tells you whether your brand is in the answer. Give it your brand, a few competitors and 15 to 20 buyer questions. It asks each question 3 times with a fixed system message and records, per answer:

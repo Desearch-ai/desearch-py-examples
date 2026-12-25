@@ -1,5 +1,7 @@
 # RAG Corpus Builder
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by Desearch. Built with [Desearch](https://desearch.ai) (https://desearch.ai).
 
 Give it a topic and 3 to 5 sub-questions. It asks the Desearch API for ranked web links per sub-question, dedupes them, reads each page with the Extract API, splits the text into heading-aware chunks and writes **a starter corpus from pages Desearch found**: `corpus.jsonl` (one row per chunk, with the source URL, page title and heading path on every row), `sources.csv` (one row per link and what happened to it) and a short `run-report.md`.

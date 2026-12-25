@@ -1,5 +1,7 @@
 # Hacker News Search App
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by Desearch, https://desearch.ai
 
 Search Hacker News discussions on any topic from code or a small web page. The app calls the Desearch API endpoint `POST /desearch/ai/search` with only the `hackernews` tool, keeps only `news.ycombinator.com/item?id=` links, removes duplicate items and shows the title, link, snippet and highlights. Export to JSON or CSV. Standard library only.

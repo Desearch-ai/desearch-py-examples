@@ -42,7 +42,6 @@ def demo(monkeypatch, paid=.006, **kwargs):
     monkeypatch.setattr(state, 'RedisREST', lambda: redis)
     client = Mock()
     client.search.return_value = (200, {'results': []}, {'cost': paid, 'cost_known': paid is not None})
-    client.ai_search.return_value = (200, {'search': [], 'completion': ''}, {'cost': paid, 'cost_known': paid is not None})
     return Engine(client=client, **kwargs), redis
 
 
@@ -60,7 +59,7 @@ def call(engine, kind='search', query=None):
 def test_state_parity_and_frozen_lines():
     assert (ROOT/'searchapp/state.py').read_bytes() == (ROOT.parent/'reddit-search-demo/redditsearch/state.py').read_bytes().replace(b"namespace='redditsearch'", b"namespace='aisearch'")
     import subprocess
-    for name, count in [('core.py', 106), ('client.py', 42)]:
+    for name, count in [('core.py', 103), ('client.py', 42)]:
         original = subprocess.check_output(['git', 'show', 'HEAD:ai-search-engine-web-app/searchapp/' + name])
         assert (ROOT/'searchapp'/name).read_bytes().splitlines(keepends=True)[:count] == original.splitlines(keepends=True)[:count]
 
@@ -69,8 +68,9 @@ def test_state_parity_and_frozen_lines():
 def test_reserve_adjust_and_shared_cap(monkeypatch, paid):
     e, redis = demo(monkeypatch, paid, live=True)
     original = e._client.search.return_value
-    def search(*args):
-        assert sum(v for k,v in redis.values.items() if ':spend:' in k) == .005
+    def search(payload, tag):
+        previous = (.005 if paid is None else paid) if tag == 'answer' else 0
+        assert sum(v for k,v in redis.values.items() if ':spend:' in k) == pytest.approx(previous + .005)
         return original
     e._client.search.side_effect = search
     assert call(e)[0] == 200
@@ -237,12 +237,11 @@ def test_sample_tool_capture_build(monkeypatch, tmp_path, capsys):
     monkeypatch.setenv('DESEARCH_API_KEY', KEY)
     client = Mock()
     client.search.return_value = (200, {'results': [{'url': 'https://example.org', 'title': 'Title\u2014with\u2013hyphens', 'highlights':['A passage']}]}, {'cost': .005, 'cost_known': True, 'latency_s': .1})
-    client.ai_search.return_value = (200, {'search': [], 'completion': ''}, {'cost': .004, 'cost_known': True, 'latency_s': .2})
     monkeypatch.setattr(tool, 'Client', lambda key, **kw: client)
     assert tool.main(['capture', 'sample query', '--range', 'year']) == 0
-    client.search.assert_called_once()
-    client.ai_search.assert_called_once_with(core.answer_body('sample query'))
-    payload = client.search.call_args.args[0]
+    assert client.search.call_count == 2
+    client.search.assert_called_with(core.answer_body('sample query'), 'answer')
+    payload = client.search.call_args_list[0].args[0]
     assert payload['mode'] == 'fast' and payload['count'] == 10 and payload['highlights'] is True
     assert payload['start_date'] == core.date_window('year')[0]
     for path in (tmp_path/'tests/fixtures').glob('*.json'):
@@ -293,7 +292,7 @@ def test_search_exhausts_answer_budget(monkeypatch):
     e, _ = demo(monkeypatch, paid=1, live=True)
     assert call(e)[0] == 200
     assert call(e, 'answer')[0] == 503
-    e._client.ai_search.assert_not_called()
+    e._client.search.assert_called_once()
     e.live = False
     assert call(e)[1]['cached'] is True
 

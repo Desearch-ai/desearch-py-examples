@@ -46,4 +46,4 @@ Open http://127.0.0.1:8000. A valid topic shows the saved sample while paused. S
 
 Run `python3 -m pytest -q`. Tests block network access. Handlers suppress request logs. Hosting platform logs may still contain request paths and topics. See [DEPLOY.md](DEPLOY.md).
 
-For the MCP `ai-search` path with a short summary, see the sibling [Reddit search MCP example](../reddit-search-mcp/README.md).
+For an MCP Search example with a short summary, see the sibling [Reddit search MCP example](../reddit-search-mcp/README.md).

@@ -1,5 +1,7 @@
 # Wikipedia Primer: a Wikipedia search API for agents (Desearch MCP)
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by Desearch, https://desearch.ai
 
 Use Desearch as a Wikipedia search API for agents: ask a question in plain words and get back clean Wikipedia articles with links, plus a short summary where each fact keeps its source. This folder turns that into a short, Wikipedia-grounded primer on any topic: a plain summary with a link after each fact, the related Wikipedia pages, and an optional web cross-check. A saved prompt for Cursor or Claude does it with no code. The tiny Python CLI calls the hosted Desearch MCP `ai-search` tool with the `wikipedia` source and, with `--web`, the `web-search` tool.

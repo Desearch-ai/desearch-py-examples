@@ -1,5 +1,7 @@
 # AI Fact Checker
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by Desearch | https://desearch.ai
 
 Paste one claim and get related sources, each with a link, and a short summary that keeps only sentences tied to a returned source. It helps you find sources; it does not decide what is true. Optional X search is off by default.

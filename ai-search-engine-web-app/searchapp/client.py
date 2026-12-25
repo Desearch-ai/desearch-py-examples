@@ -82,9 +82,6 @@ class Client:
             print(f"[{ts}] {st} {method} {path} {tag} {lat}s cost={cost}", file=sys.stderr)
         return st, body, rec
 
-    def ai_search(self, payload, tag="ai-search"):
-        return self._call("POST", "/desearch/ai/search", tag, payload=payload)
-
     def search(self, payload, tag="search"):
         """POST /search: ranked pages with published_date and the best-matching passage (highlights)."""
         return self._call("POST", "/search", tag, payload=payload)

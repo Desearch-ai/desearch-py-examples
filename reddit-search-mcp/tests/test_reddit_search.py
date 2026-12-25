@@ -8,24 +8,24 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import reddit_search as rs  # noqa: E402
 
 SAMPLE = {
-    "search": [
-        {"title": "r/houseplants on Reddit: Winter tips!", "link": "https://www.reddit.com/r/houseplants/comments/r0daw7/winter_tips/"},
-        {"title": "Welcome to Reddit", "link": "https://www.reddit.com/r/houseplants/comments/x/y/"},
-        {"title": "Not reddit", "link": "https://example.com/post"},
+    "results": [
+        {"title": "r/houseplants on Reddit: Winter tips!", "url": "https://www.reddit.com/r/houseplants/comments/r0daw7/winter_tips/"},
+        {"title": "Welcome to Reddit", "url": "https://www.reddit.com/r/houseplants/comments/x/y/"},
+        {"title": "Not reddit", "url": "https://example.com/post?url=reddit.com"},
     ],
-    "completion": "People suggest grow lights.",
+    "summary": {"text": "People suggest grow lights."},
     "cost_usd": 0.004,
 }
 
 
 def test_build_args_uses_reddit_only():
     a = rs.build_args("  houseplants in winter ")
-    assert a == {"prompt": "houseplants in winter", "tools": ["reddit"], "result_type": "LINKS_WITH_FINAL_SUMMARY"}
+    assert a == {"query": "houseplants in winter", "include_domains": ["reddit.com"], "summary": True, "count": 10}
 
 
 def test_build_args_sends_only_expected_fields():
-    a = rs.build_args("x", "ONLY_LINKS")
-    assert a == {"prompt": "x", "tools": ["reddit"], "result_type": "ONLY_LINKS"}
+    a = rs.build_args("x", False)
+    assert a == {"query": "x", "include_domains": ["reddit.com"], "summary": False, "count": 10}
 
 
 def test_build_args_rejects_empty():
@@ -51,3 +51,15 @@ def test_main_needs_key(monkeypatch):
     monkeypatch.delenv("DESEARCH_API_KEY", raising=False)
     with pytest.raises(SystemExit):
         rs.main(["houseplants"])
+
+
+
+def test_main_prints_search_notices(monkeypatch, capsys):
+    async def search(topic, key, summary):
+        assert topic == "houseplants" and summary
+        return {"results": [], "meta": {"notices": ["Few pages for reddit.com in our index"]}}
+
+    monkeypatch.setenv("DESEARCH_API_KEY", "fixture-key")
+    monkeypatch.setattr(rs, "search", search)
+    rs.main(["houseplants"])
+    assert "Notice: Few pages for reddit.com in our index" in capsys.readouterr().out

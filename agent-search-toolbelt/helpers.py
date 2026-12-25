@@ -47,7 +47,7 @@ def count_items(data):
     if isinstance(data, list):
         return len(data)
     if isinstance(data, dict):
-        for k in ("search_results", "data", "search", "tweets"):
+        for k in ("results", "data", "tweets"):
             if isinstance(data.get(k), list):
                 return len(data[k])
     if isinstance(data, str):
@@ -69,9 +69,15 @@ def cost_fields(tool, data, meta=None):
 
 
 def link_results(data):
-    items = (data.get("search_results") or data.get("data") or []) if isinstance(data, dict) else []
-    return [{"title": i.get("title", ""), "link": i.get("link") or i.get("url"), "snippet": i.get("snippet", "")}
-            for i in items if isinstance(i, dict) and (i.get("link") or i.get("url"))]
+    items = (data.get("results") or data.get("data") or []) if isinstance(data, dict) else []
+    links = []
+    for item in items:
+        if not isinstance(item, dict) or not (item.get("url") or item.get("link")):
+            continue
+        highlights = item.get("highlights")
+        snippet = next((text for text in highlights if isinstance(text, str) and text.strip()), "") if isinstance(highlights, list) else item.get("snippet", "")
+        links.append({"title": item.get("title", ""), "link": item.get("url") or item.get("link"), "snippet": snippet})
+    return links
 
 
 def page_text(data):

@@ -1,6 +1,6 @@
 """Agent Search Toolbelt: a small research agent on Desearch hosted MCP (Made by Desearch, https://desearch.ai).
 
-Default loop is scripted (no LLM): web-links-search -> extract the top links -> x-search -> answer with links.
+Default loop is scripted (no LLM): search-api -> extract the top links -> x-search -> answer with links.
 Every tool call goes to a JSONL run log with args, latency and the cost the tool reports.
 """
 import argparse, asyncio, datetime as dt, json, os, pathlib, sys, time
@@ -10,7 +10,7 @@ from mcp.client.streamable_http import streamable_http_client
 import helpers as h
 
 MCP_URL = os.environ.get("DESEARCH_MCP_URL", "https://mcp.desearch.ai/mcp")
-TOOLS = ("web-search", "web-links-search", "extract", "x-search")  # the only tools the agent may call
+TOOLS = ("web-search", "search-api", "extract", "x-search")  # the only tools the agent may call
 
 
 class Toolbelt:
@@ -40,7 +40,7 @@ class Toolbelt:
 
 
 async def scripted(tb, q, top=3, links=10, x_count=10, x_days=None):
-    found, rec = await tb.call("web-links-search", {"prompt": q, "tools": ["web"], "count": links})
+    found, rec = await tb.call("search-api", {"query": q, "highlights": True, "count": links})
     results = [] if rec["is_error"] else h.link_results(found)
     pages = []
     for r in results[:top]:
@@ -74,7 +74,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("question")
     p.add_argument("--top", type=int, default=3, help="links to read with extract")
-    p.add_argument("--links", type=int, default=10, help="web-links-search count (10-200)")
+    p.add_argument("--links", type=int, choices=(10, 15, 20), default=10, help="Search API result count")
     p.add_argument("--x-count", type=int, default=10, help="x-search count")
     p.add_argument("--x-days", type=int, default=None, help="only X posts from the last N UTC days")
     p.add_argument("--log", default="run-log.jsonl", help="JSONL run log path")

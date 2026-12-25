@@ -26,7 +26,7 @@ def shape(rows):
     for row in rows:
         if not isinstance(row, dict):
             continue
-        link = row.get('link')
+        link = row.get('url')
         if not isinstance(link, str):
             continue
         try:
@@ -38,7 +38,8 @@ def shape(rows):
             continue
         title = row.get('title')
         title = title.strip()[:300] if isinstance(title, str) else ''
-        snippet = row.get('snippet')
+        highlights = row.get('highlights')
+        snippet = next((item.strip() for item in highlights if isinstance(item, str) and item.strip()), '') if isinstance(highlights, list) else ''
         date = row.get('published_date')
         results.append({'title': title or domain, 'link': link, 'domain': domain,
             'snippet': snippet.strip()[:500] if isinstance(snippet, str) else '',
@@ -57,8 +58,8 @@ class Client:
 
     def search(self, prompt):
         request = urllib.request.Request(
-            'https://api.desearch.ai/desearch/ai/search/links/web',
-            data=json.dumps({'prompt': prompt, 'tools': ['web'], 'count': 10}).encode(),
+            'https://api.desearch.ai/search',
+            data=json.dumps({'query': prompt, 'highlights': True, 'count': 10}).encode(),
             headers={'Authorization': self.key, 'Content-Type': 'application/json',
                 'User-Agent': 'desearch-py-examples/web-links-search-demo'}, method='POST')
         try:
@@ -77,6 +78,6 @@ class Client:
             cost = amount(body.get('cost_usd'))
         if status != 200:
             return status, None, cost
-        if not isinstance(body, dict) or not isinstance(body.get('search_results'), list):
+        if not isinstance(body, dict) or not isinstance(body.get('results'), list):
             return 502, None, cost
-        return 200, shape(body['search_results']), cost
+        return 200, shape(body['results']), cost

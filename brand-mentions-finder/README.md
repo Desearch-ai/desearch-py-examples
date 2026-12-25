@@ -1,5 +1,7 @@
 # Brand Mentions Finder
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by [Desearch](https://desearch.ai).
 
 For a founder, marketer or PR person who wants a monthly list of third-party pages and public X posts about their brand. Paste the saved prompt into Claude or Cursor, or run the script. Both search the web and X for the last 30 days, then drop the brand's own sites and the brand's own account.

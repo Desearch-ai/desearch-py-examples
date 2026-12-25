@@ -63,8 +63,8 @@ def main(argv=None):
             start, end = core.date_window(args.range)
             client = Client(key, quiet=True)
             outputs = []
-            for kind, call, payload in (('search', client.search, core.search_body(q, 'fast', 10, start, end)), ('answer', client.ai_search, core.answer_body(q))):
-                status, body, rec = call(payload)
+            for kind, payload in (('search', core.search_body(q, 'fast', 10, start, end)), ('answer', core.answer_body(q))):
+                status, body, rec = client.search(payload, kind)
                 value = dict(query=q, mode='fast', count=10, start_date=start, end_date=end,
                              captured_at=dt.datetime.now(dt.timezone.utc).isoformat(), status=status,
                              cost=rec['cost'] if rec['cost_known'] else None, latency=rec['latency_s'], body=body)

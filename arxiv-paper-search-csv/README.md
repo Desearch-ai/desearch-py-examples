@@ -1,5 +1,7 @@
 # arXiv Paper Search to CSV
 
+> **Existing AI Search customers only.** This example still uses legacy search. For new integrations, use the [Search and X Search examples](../README.md#examples).
+
 Made by [Desearch](https://desearch.ai).
 
 Type a few topics, get one clean CSV of arXiv papers: id, title, authors, abstract link, date and a short abstract snippet, with duplicates merged. One Desearch API endpoint and one Python file.

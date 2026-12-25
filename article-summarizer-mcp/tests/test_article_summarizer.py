@@ -76,9 +76,9 @@ def test_title_from_url_slug():
     assert asum.title_from_url("https://paulgraham.com/greatwork.html") == "greatwork"
 
 
-def test_related_args_web_only_links():
+def test_related_args_search_api():
     a = asum.build_related_args("small ai models")
-    assert a == {"prompt": "news and articles about: small ai models", "tools": ["web"], "result_type": "ONLY_LINKS"}
+    assert a == {"query": "news and articles about: small ai models", "count": 10}
     with pytest.raises(ValueError):
         asum.build_related_args("  ")
 
@@ -117,15 +117,15 @@ def test_fetch_retries_once_on_no_content(monkeypatch):
     assert "Key points" in out and cost == 0.0
 
 
-def test_fetch_related_adds_ai_search_and_cost(monkeypatch):
+def test_fetch_related_adds_search_api_and_cost(monkeypatch):
     replies = [mcp_text(ARTICLE),
-               [{"type": "text", "text": json.dumps({"search": [{"title": "T", "link": "https://other.org/b"}], "cost_usd": 0.004})}]]
+               [{"type": "text", "text": json.dumps({"results": [{"title": "T", "url": "https://other.org/b"}], "cost_usd": 0.004})}]]
 
     async def fake(calls, key):
         return [replies.pop(0)]
     monkeypatch.setattr(asum, "call_tools", fake)
     calls, results = asum.fetch(URL, "k", related=True)
-    assert [c[0] for c in calls] == ["extract", "ai-search"]
+    assert [c[0] for c in calls] == ["extract", "search-api"]
     out, cost = asum.summarize(URL, calls, results)
     assert cost == 0.004 and "https://other.org/b" in out
 
