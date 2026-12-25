@@ -58,8 +58,8 @@ The CLI stops with a message and a non-zero exit code, and writes no `shortlist.
 
 A task that ends as `partial` still writes the companies it delivered and says that the list may be short.
 
-## Cost (measured COST_DATE)
-COST_LINE The published rate is on the [pricing page](https://desearch.ai/pricing?utm_source=github&utm_medium=referral&utm_campaign=company-shortlist). Polling and reading results are free. The script never sets `max_cost_usd`, so only delivered companies are billed.
+## Cost (measured 2026-12-25)
+One run with `--count 5` held $0.225 when the order was created (`X-Desearch-Cost-Usd: 0.225`). The task delivered 3 companies and settled at $0.135, which is $0.045 per delivered company. Sending the same order again with `--resume` returned `200` with `X-Desearch-Cost-Usd: 0`. The published rate is on the [pricing page](https://desearch.ai/pricing?utm_source=github&utm_medium=referral&utm_campaign=company-shortlist). Polling and reading results are free. The script never sets `max_cost_usd`, so only delivered companies are billed.
 
 ## Tests
 ```bash
