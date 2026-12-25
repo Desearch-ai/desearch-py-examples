@@ -1,48 +1,49 @@
 {
  "domain": "desearch.ai",
  "pages": 2,
- "step": 20,
  "calls": 20,
  "header_total_usd": 0.02,
  "keywords": [
   {
    "keyword": "serp api",
    "best_rank": null,
-   "label": "not in top 37",
+   "label": "not in top 38",
    "best_url": "",
-   "depth": 37,
+   "depth": 38,
+   "error": null,
    "page_stats": [
     {
      "start": 0,
-     "returned": 21,
-     "new": 21,
+     "returned": 18,
+     "new": 18,
      "dupes": 0
     },
     {
-     "start": 20,
+     "start": 18,
      "returned": 20,
-     "new": 16,
-     "dupes": 4
+     "new": 20,
+     "dupes": 0
     }
    ]
   },
   {
    "keyword": "web search api",
-   "best_rank": 12,
-   "label": "12",
-   "best_url": "https://www.desearch.ai/web-search-api",
-   "depth": 40,
+   "best_rank": null,
+   "label": "not in top 32",
+   "best_url": "",
+   "depth": 32,
+   "error": null,
    "page_stats": [
     {
      "start": 0,
-     "returned": 20,
-     "new": 20,
+     "returned": 19,
+     "new": 19,
      "dupes": 0
     },
     {
-     "start": 20,
-     "returned": 21,
-     "new": 20,
+     "start": 19,
+     "returned": 14,
+     "new": 13,
      "dupes": 1
     }
    ]
@@ -53,15 +54,126 @@
    "label": "not in top 39",
    "best_url": "",
    "depth": 39,
+   "error": null,
    "page_stats": [
     {
      "start": 0,
-     "returned": 21,
-     "new": 21,
+     "returned": 20,
+     "new": 20,
      "dupes": 0
     },
     {
      "start": 20,
+     "returned": 20,
+     "new": 19,
+     "dupes": 1
+    }
+   ]
+  },
+  {
+   "keyword": "twitter search api",
+   "best_rank": 18,
+   "label": "18",
+   "best_url": "https://www.desearch.ai/twitter-api",
+   "depth": 35,
+   "error": null,
+   "page_stats": [
+    {
+     "start": 0,
+     "returned": 19,
+     "new": 19,
+     "dupes": 0
+    },
+    {
+     "start": 19,
+     "returned": 19,
+     "new": 16,
+     "dupes": 3
+    }
+   ]
+  },
+  {
+   "keyword": "ai search engine api",
+   "best_rank": null,
+   "label": "not in top 32",
+   "best_url": "",
+   "depth": 32,
+   "error": null,
+   "page_stats": [
+    {
+     "start": 0,
+     "returned": 16,
+     "new": 16,
+     "dupes": 0
+    },
+    {
+     "start": 16,
+     "returned": 17,
+     "new": 16,
+     "dupes": 1
+    }
+   ]
+  },
+  {
+   "keyword": "bittensor subnet 22",
+   "best_rank": null,
+   "label": "not in top 34",
+   "best_url": "",
+   "depth": 34,
+   "error": null,
+   "page_stats": [
+    {
+     "start": 0,
+     "returned": 19,
+     "new": 19,
+     "dupes": 0
+    },
+    {
+     "start": 19,
+     "returned": 19,
+     "new": 15,
+     "dupes": 4
+    }
+   ]
+  },
+  {
+   "keyword": "decentralized search engine",
+   "best_rank": null,
+   "label": "not in top 29",
+   "best_url": "",
+   "depth": 29,
+   "error": null,
+   "page_stats": [
+    {
+     "start": 0,
+     "returned": 16,
+     "new": 16,
+     "dupes": 0
+    },
+    {
+     "start": 16,
+     "returned": 19,
+     "new": 13,
+     "dupes": 6
+    }
+   ]
+  },
+  {
+   "keyword": "x posts search api",
+   "best_rank": null,
+   "label": "not in top 37",
+   "best_url": "",
+   "depth": 37,
+   "error": null,
+   "page_stats": [
+    {
+     "start": 0,
+     "returned": 19,
+     "new": 19,
+     "dupes": 0
+    },
+    {
+     "start": 19,
      "returned": 20,
      "new": 18,
      "dupes": 2
@@ -69,116 +181,12 @@
    ]
   },
   {
-   "keyword": "twitter search api",
-   "best_rank": 11,
-   "label": "11",
-   "best_url": "https://www.desearch.ai/twitter-api",
-   "depth": 30,
-   "page_stats": [
-    {
-     "start": 0,
-     "returned": 14,
-     "new": 14,
-     "dupes": 0
-    },
-    {
-     "start": 20,
-     "returned": 16,
-     "new": 16,
-     "dupes": 0
-    }
-   ]
-  },
-  {
-   "keyword": "ai search engine api",
-   "best_rank": null,
-   "label": "not in top 40",
-   "best_url": "",
-   "depth": 40,
-   "page_stats": [
-    {
-     "start": 0,
-     "returned": 20,
-     "new": 20,
-     "dupes": 0
-    },
-    {
-     "start": 20,
-     "returned": 20,
-     "new": 20,
-     "dupes": 0
-    }
-   ]
-  },
-  {
-   "keyword": "bittensor subnet 22",
-   "best_rank": null,
-   "label": "not in top 38",
-   "best_url": "",
-   "depth": 38,
-   "page_stats": [
-    {
-     "start": 0,
-     "returned": 20,
-     "new": 20,
-     "dupes": 0
-    },
-    {
-     "start": 20,
-     "returned": 18,
-     "new": 18,
-     "dupes": 0
-    }
-   ]
-  },
-  {
-   "keyword": "decentralized search engine",
-   "best_rank": 16,
-   "label": "16",
-   "best_url": "https://www.desearch.ai/blog/decentralized-search-engine-desearch-bittensor",
-   "depth": 36,
-   "page_stats": [
-    {
-     "start": 0,
-     "returned": 20,
-     "new": 20,
-     "dupes": 0
-    },
-    {
-     "start": 20,
-     "returned": 20,
-     "new": 16,
-     "dupes": 4
-    }
-   ]
-  },
-  {
-   "keyword": "x posts search api",
-   "best_rank": null,
-   "label": "not in top 14",
-   "best_url": "",
-   "depth": 14,
-   "page_stats": [
-    {
-     "start": 0,
-     "returned": 6,
-     "new": 6,
-     "dupes": 0
-    },
-    {
-     "start": 20,
-     "returned": 9,
-     "new": 8,
-     "dupes": 1
-    }
-   ]
-  },
-  {
    "keyword": "json search results api",
-   "best_rank": 4,
-   "label": "4",
+   "best_rank": 5,
+   "label": "5",
    "best_url": "https://www.desearch.ai/web-search-api",
-   "depth": 40,
+   "depth": 39,
+   "error": null,
    "page_stats": [
     {
      "start": 0,
@@ -188,30 +196,31 @@
     },
     {
      "start": 20,
-     "returned": 20,
-     "new": 20,
+     "returned": 19,
+     "new": 19,
      "dupes": 0
     }
    ]
   },
   {
    "keyword": "search api for llm",
-   "best_rank": null,
-   "label": "not in top 40",
-   "best_url": "",
-   "depth": 40,
+   "best_rank": 32,
+   "label": "32",
+   "best_url": "https://www.desearch.ai/blog/how-to-choose-a-search-api-for-llm-apps",
+   "depth": 35,
+   "error": null,
    "page_stats": [
     {
      "start": 0,
-     "returned": 20,
-     "new": 20,
+     "returned": 19,
+     "new": 19,
      "dupes": 0
     },
     {
-     "start": 20,
+     "start": 19,
      "returned": 20,
-     "new": 20,
-     "dupes": 0
+     "new": 16,
+     "dupes": 4
     }
    ]
   }
@@ -231,15 +240,15 @@
   },
   {
    "keyword": "decentralized search engine",
-   "before": 16,
-   "after": 16,
+   "before": null,
+   "after": null,
    "change": "same"
   },
   {
    "keyword": "json search results api",
    "before": 4,
-   "after": 4,
-   "change": "same"
+   "after": 5,
+   "change": "down 1"
   },
   {
    "keyword": "search api for ai agents",
@@ -250,8 +259,8 @@
   {
    "keyword": "search api for llm",
    "before": null,
-   "after": null,
-   "change": "same"
+   "after": 32,
+   "change": "entered"
   },
   {
    "keyword": "serp api",
@@ -261,21 +270,21 @@
   },
   {
    "keyword": "twitter search api",
-   "before": 11,
-   "after": 11,
-   "change": "same"
+   "before": 17,
+   "after": 18,
+   "change": "down 1"
   },
   {
    "keyword": "web search api",
-   "before": 12,
-   "after": 12,
+   "before": null,
+   "after": null,
    "change": "same"
   },
   {
    "keyword": "x posts search api",
-   "before": 4,
+   "before": null,
    "after": null,
-   "change": "dropped out"
+   "change": "same"
   }
  ]
 }

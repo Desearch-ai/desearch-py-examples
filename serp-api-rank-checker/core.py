@@ -1,7 +1,7 @@
 """Network-free logic for the SERP API Rank Checker. No I/O, no HTTP: easy to unit-test."""
 import csv, io, urllib.parse
 
-PAGE_SIZE = 10
+MAX_START = 100  # GET /web accepts start 0 to 100
 
 
 def normalize_url(url):
@@ -64,11 +64,13 @@ def rank_label(rank, depth):
     return str(rank) if rank else f"not in top {depth}"
 
 
-def keyword_summary(keyword, domain, rows):
+def keyword_summary(keyword, domain, rows, error=None):
+    """error: why a search for this keyword failed, or None. Without a hit, a failed search has no known rank."""
     br = best_rank(rows, domain)
     hit = next((r for r in rows if r["rank"] == br), None)
-    return {"keyword": keyword, "domain": domain, "best_rank": br, "label": rank_label(br, len(rows)),
-            "best_url": hit["url"] if hit else "", "depth": len(rows)}
+    label = f"error: {error}" if error and not br else rank_label(br, len(rows))
+    return {"keyword": keyword, "domain": domain, "best_rank": br, "label": label,
+            "best_url": hit["url"] if hit else "", "depth": len(rows), "error": error}
 
 
 def to_csv(results):
@@ -82,12 +84,15 @@ def to_csv(results):
     return buf.getvalue()
 
 
-def diff_runs(old, new):
-    """old/new: {keyword: best_rank or None}. Returns list of change dicts."""
+def diff_runs(old, new, failed=()):
+    """old/new: {keyword: best_rank or None}. failed: keywords whose rank is unknown in either run because
+    a search failed. Returns list of change dicts."""
     out = []
     for kw in sorted(set(old) | set(new)):
         a, b = old.get(kw), new.get(kw)
-        if a == b:
+        if kw in failed:
+            change = "not compared, search failed"
+        elif a == b:
             change = "same"
         elif a is None:
             change = "entered"
