@@ -39,7 +39,7 @@ A search that fails is an error, not a missing rank. The terminal, `summary.json
 - A `summary.json` written before errors were recorded cannot tell a failed search from a missing rank. Make a new first run before you use `--diff`.
 
 ## Cost (measured 2026-12-25)
-Each `GET /web` call carried `X-Desearch-Cost-Usd: 0.001`. Ten keywords with two pages is 20 calls, $0.02 per run. Median latency across 40 calls was 3.86 s (min 2.21 s, max 7.68 s). A page with no results and a failed search are not charged.
+Each `GET /web` call carried `X-Desearch-Cost-Usd: 0.001`. Ten keywords with two pages is 20 calls, $0.02 per run. Median latency across 40 calls was 3.86 s (min 2.21 s, max 7.68 s).
 
 ## No-code equivalent
 The Desearch MCP server exposes the same search as the `web-search` tool (`{"query": "..."}`), so you can ask an agent in your editor for the results of one keyword without this script.
