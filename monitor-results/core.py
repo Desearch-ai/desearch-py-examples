@@ -47,9 +47,9 @@ def to_csv(rows):
 
 
 def no_items_message(source):
-    where = f" from source {source}" if source else ""
-    return (f"this monitor has kept no items{where} yet. A paused monitor keeps none until it runs again; "
-            f"nothing was written")
+    if source:
+        return f"this monitor has kept no items from source {source}. Nothing was written"
+    return "this monitor has kept no items yet. A new monitor keeps items after its first run. Nothing was written"
 
 
 def monitor_line(m):

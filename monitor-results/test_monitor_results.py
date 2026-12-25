@@ -136,7 +136,7 @@ def test_empty_monitor_message_and_no_files(tmp_path):
 
 def test_empty_source_message_names_the_source(tmp_path):
     fake = Fake(pages={None: ([item(1)], None)})
-    with pytest.raises(SystemExit, match="kept no items from source reddit yet"):
+    with pytest.raises(SystemExit, match="kept no items from source reddit"):
         mr.run(api(fake), MID, source="reddit", out=tmp_path)
 
 
