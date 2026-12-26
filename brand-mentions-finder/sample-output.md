@@ -4,6 +4,8 @@ Made by [Desearch](https://desearch.ai).
 
 Public pages and posts Desearch returned for Raycast (the Mac launcher app), 2026-09-15 to 2026-10-15, checked 2026-10-15. We are not connected with Raycast. Own domain left out: raycast.com. Authors of X posts are shown as a user. Personal post links are left out of this public sample.
 
+The sample comes from an earlier version of the prompt. Its step 1 called a tool the hosted server no longer lists; step 1 now calls `search-api` for web pages only, and X posts come from `x-search`.
+
 ## Web pages (from ai-search)
 
 | Where | Snippet (title) | Tone |

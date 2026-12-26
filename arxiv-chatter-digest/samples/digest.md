@@ -1,99 +1,108 @@
 # Arxiv Chatter Digest: graph neural networks
 
-Papers Desearch returned and public X posts that named them. Paper window 2026-09-12 to 2026-10-12 (arXiv first-version date), X posts from each paper's date. Fetched 2026-10-12T09:38+04:00.
+Papers Desearch returned and public X posts that named them. Paper window 2026-11-26 to 2026-12-26 (arXiv first-version date), X posts from each paper's date. Fetched 2026-12-26T05:48+04:00.
 
-15 papers checked, 4 with at least one X post naming them.
+15 papers checked, 11 with at least one X post naming them.
 
-## 1. Scaffold: Support Graph Theory Based Sparsification for Graph Neural Networks
+## 1. From Heuristics to Graph Neural Networks: A Systematic Experimental Benchmark of Modularity-Based Graph Clustering
 
-https://arxiv.org/abs/2609.31466 . 2026-09-25 . Siddhartha Shankar Das, Sai Karthik Navuluru, S M Ferdous et al.
+https://arxiv.org/abs/2612.18459 . 2026-12-11 . Adil Chhabra, Kenneth Langedal, Christian Schulz
 
-**X posts naming it:** 1
+**X posts naming it:** 3
 
-> Graph neural networks (GNNs) rely on message passing over graph edges, making their computational and memory costs strongly dependent on graph density. Graph sparsification offers a natural way to reduce these costs, but removing edges indiscriminately can distort important communication structure and degrade predictive performance. We introduce Scaffold, a topology-based, unsupervised graph...
+> Community detection in complex networks is often framed as modularity maximization. Over two decades, research has split into two largely separate communities: classical combinatorial heuristics that use only graph structure, and deep graph neural networks (GNNs) that include node attributes through continuous modularity relaxations. Because each community mostly tests against methods from its...
 
-- https://x.com/i/status/2105664332759499156 (2026-10-01, 7 likes, an X account): "Scaffold: Support Graph Theory Based Sparsification for Graph Neural Networks Siddhartha Shankar Das, Sai Karthik Navuluru, S M Ferdous, Rya"
+- https://x.com/i/status/2132544193536881100 (2026-12-14, 0 likes, an X account): "From Heuristics to Graph Neural Networks: A Systematic Experimental Benchmark of Modularity-Based Graph Clustering https://t.co/hnelKNoQ7d"
+- https://x.com/i/status/2132401276520665276 (2026-12-14, 29 likes, an X account): ""From Heuristics to Graph Neural Networks: A Systematic Experimental Benchmark of Modularity-Based Graph Clustering". Leiden and VieClus lea"
+- https://x.com/i/status/2132405687179231510 (2026-12-14, 0 likes, an X account): "From Heuristics to Graph Neural Networks: A Systematic Experimental Benchmark of Modularity-Based Graph Clustering Adil Chhabra, Kenneth Lan"
 
-## 2. Attention Graphons: A Graph Limit Perspective on Graph Transformers
+## 2. NeoGFM: A Prior-Fitted Graph Foundation Model for Node and Link Tasks
 
-https://arxiv.org/abs/2609.35620 . 2026-09-28 . Caio F. Deberaldini Netto, Moshe Eliasof, Luana Ruiz
+https://arxiv.org/abs/2612.25112 . 2026-12-15 . Borun Shi, Alfred Clemedtson
 
-**X posts naming it:** 1
+**X posts naming it:** 2
 
-> Graph Transformers produce, for each attention head, a dense $n\times n$ matrix of learned pairwise interactions. We ask a fundamental question: do these attention-induced graphs converge to a stable limit object as $n$ grows, or does the learned interaction pattern remain unstructured and size-dependent? We answer this using dense graph limit theory, treating each attention matrix as a finite...
+> Graphs naturally represent a variety of real-world connected data. Many graph problems map to predictive tasks on nodes and edges. Classical algorithmic methods and supervised machine learning models such as graph neural networks have been used to solve such problems. However, they often underperform, are bottlenecked by expressiveness, or require significant end-user expertise. Recent advances...
 
-- https://x.com/i/status/2106527055689011609 (2026-10-03, 2 likes, an X account): "Attention Graphons: A Graph Limit Perspective on Graph Transformers Caio F. Deberaldini Netto, Moshe Eliasof, Luana Ruiz https://t.co/jB2sEz"
+- https://x.com/i/status/2133227332366159994 (2026-12-16, 0 likes, an X account): "NeoGFM: A Prior-Fitted Graph Foundation Model for Node and Link Tasks https://t.co/bFuhJrt4Q8"
+- https://x.com/i/status/2134343567321838029 (2026-12-19, 0 likes, an X account): "https://t.co/yeZQneY0QR"
 
-## 3. Gated Graph Neural Networks for Learning Hidden Independent Cascade Dynamics
+## 3. Spectral Re-Basin for Aligning Neural Weights
 
-https://arxiv.org/abs/2610.04033 . 2026-10-02 . Anubha Goel, Illia Oleksiienko, Mateusz Wilinski et al.
-
-**X posts naming it:** 1
-
-> Information and infectious diseases spread through social networks, but the spreading probabilities driving them are hard to estimate without per-node activation times. Applications seldom supply these, and inference must instead proceed through indirect and noisy proxies for the terminal infection states. We study this inverse problem on a fixed, known graph under the Hidden Independent Cascade...
-
-- https://x.com/i/status/2107352378806501707 (2026-10-06, 1 likes, an X account): "Gated Graph Neural Networks for Learning Hidden Independent Cascade Dynamics Anubha Goel, Illia Oleksiienko, Mateusz Wilinski, Alexandros Io"
-
-## 4. A graph neural network for deep learning-based full event interpretation at FCC-ee
-
-https://arxiv.org/abs/2610.06054 . 2026-10-05 . Elena Graverini, Samuel Morand, Rafael Silva Coutinho et al.
+https://arxiv.org/abs/2612.10330 . 2026-12-07 . Ya-Wei Eileen Lin, Thomas Dagès, Daniel Herbst et al.
 
 **X posts naming it:** 1
 
-> This paper presents a deep learning-based full event interpretation prototype developed for the electron-positron Future Circular Collider (FCC-$ee$) using simulated $e^{+}e^{-}\rightarrow Z\rightarrow b\bar{b}$ events at $\sqrt{s} = 91 \ \mathrm{GeV}$. The study was carried out using the Innovative Detector for Electron positron Accelerators (IDEA) detector concept as case study for future...
+> Linear mode connectivity is often analysed through exact parameter symmetries, especially hidden-unit permutations that leave the network function unchanged. Yet, many relationships between trained networks are not captured by bijective coordinate relabelings: widths may differ, neurons may split or clone, and explicit parameter symmetries may be broken. In this paper, we introduce spectral...
 
-- https://x.com/i/status/2107432612461514995 (2026-10-06, 0 likes, an X account): "A graph neural network for deep learning-based full event interpretation at FCC-ee Elena Graverini, Samuel Morand, Rafael Silva Coutinho, Fe"
+- https://x.com/i/status/2129892370753986815 (2026-12-07, 44 likes, an X account): "📢 Our paper "Spectral Re-Basin for Aligning Neural Weights" is coming to #NeurIPS2026 in Paris 🇫🇷, plus a Spotlight at the Neural Artifacts "
 
-## 5. Amortized Counterfactual Prediction with Graph Neural Networks
+## 4. The Role of Edge Geometry in Graph Neural Networks
 
-https://arxiv.org/abs/2610.13724 . 2026-10-09 . Hendrik Stumpf, Francesco Quinzan
+https://arxiv.org/abs/2612.16705 . 2026-12-10 . Thien Le, Melanie Weber
 
-**X posts naming it:** 0
+**X posts naming it:** 1
 
-> Counterfactual inference asks how an observed outcome might have differed under different circumstances, such as whether a patient would have recovered had they received a different treatment. Such questions arise whenever decisions depend on the outcomes of alternatives that were not observed. Answering counterfactual queries generally requires knowledge of the underlying causal structure, which...
+> Graph neural networks can exploit edge geometry both to enrich their input features through encodings and to guide message propagation. The former is a model-agnostic data augmentation step; the latter incorporates this structure into the network architecture. We investigate how these mechanisms compare and complement one another. Drawing on the higher-order structures characterized by augmented...
 
+- https://x.com/i/status/2132306933994364996 (2026-12-14, 5 likes, an X account): "The Role of Edge Geometry in Graph Neural Networks Thien Le, Melanie Weber https://t.co/0V3r2sYb22 [𝚌𝚜.𝙻𝙶] https://t.co/Uz3gJ9wfKe"
 
-## 6. Multi-Modal Graph Neural Network-Inspired Vessel Identification and Tracking for UAV-Based Maritime Surveillance
+## 5. On the Computational Complexity of Explaining Graph Neural Networks
 
-https://arxiv.org/abs/2610.13220 . 2026-10-09 . Chenjie Zhao, Jiangtian Nie, Jiawen Kang et al.
+https://arxiv.org/abs/2612.18457 . 2026-12-11 . Christoph Sandrock, Thomas Gärtner, Sagar Malhotra
 
-**X posts naming it:** 0
+**X posts naming it:** 1
 
-> The unmanned aerial vehicle (UAV)-based maritime surveillance is becoming an important part of maritime Internet of Things (IoT) and intelligent transportation systems. It provides a flexible and cost-effective way to large-scale maritime traffic monitoring. However, achieving robust situational awareness remains challenging in practical maritime environments. The main challenges arise from...
+> We study the computational complexity of local post-hoc explanations for graph classification using Graph Neural Networks (GNNs). These explanations clarify why a GNN predicts a label on a given graph. Explaining these predictions is key to their safe deployment and can enable scientific knowledge discovery. Factual explanations highlight a subgraph that suffices for the prediction, and...
 
+- https://x.com/i/status/2133233185127284981 (2026-12-16, 3 likes, an X account): "On the Computational Complexity of Explaining Graph Neural Networks Christoph Sandrock, Thomas Gärtner, Sagar Malhotra https://t.co/l1wuoICR"
 
-## 7. VN-GraphGG: von Neumann--Mullins--based graph grain growth simulation
+## 6. Deep Graph Coarsening: Learning to Contract Edges
 
-https://arxiv.org/abs/2610.13418 . 2026-10-09 . Yuntong Huang, Zhihao Li, Shuyang Dai et al.
+https://arxiv.org/abs/2612.33658 . 2026-12-20 . Moritz Marsch, Andreas Bergmeister, Stefanie Jegelka
 
-**X posts naming it:** 0
+**X posts naming it:** 1
 
-> Efficient simulations of grain growth are essential for investigating the process-structure-property relationships in polycrystalline materials. We introduce a two-dimensional von Neumann-Mullins-based graph grain growth simulation (VN-GraphGG), which couples the grain-scale kinetics with microstructure reconstruction. The polycrystalline microstructure is represented as a graph with grain and...
+> Graph coarsening reduces the number of nodes in a graph while preserving the structural properties that downstream tasks rely on. Classical coarsening methods are fixed algorithms designed heuristically to preserve a particular property of the graph, such as the low end of the Laplacian spectrum. They do not adapt to the graph domain at hand, and targeting a different property requires designing...
 
+- https://x.com/i/status/2136285013255602298 (2026-12-25, 2 likes, an X account): "Deep Graph Coarsening: Learning to Contract Edges Moritz Marsch, Andreas Bergmeister, Stefanie Jegelka https://t.co/QRT5ijqRRm [𝚌𝚜.𝙻𝙶] https"
 
-## 8. VQIL: Visible Quantum Interference Learning for Perturbation Response Ranking on Graphs
+## 7. Information-based Invariance, Equivariance, and Expressivity for Graph Neural Networks
 
-https://arxiv.org/abs/2610.13689 . 2026-10-09 . Seokjun Lee, Sergio A. Ortega, Daniel K. Park et al.
+https://arxiv.org/abs/2612.41026 . 2026-12-24 . Jasmin Mousavi, Bishwash KC, Kellen Sullivan et al.
 
-**X posts naming it:** 0
+**X posts naming it:** 1
 
-> Learning how local perturbations affect a network is important for identifying which components drive or absorb a system's response. We formulate this as seed-conditioned response ranking: given a perturbation at one seed node, ranking all other nodes by response strength. This is challenging when the model is given only the interaction topology, while the mechanism governing how perturbations...
+> Graph Neural Networks (GNNs) leverage the topology of graphs to learn informative representations. It is known that the same information is often represented in nonisomorphic forms. In this paper, we postulate that GNNs should be invariant/equivariant and expressive with respect to these variations. We introduce the notions of invariance/equivariance of GNNs with respect to these variations and...
 
+- https://x.com/i/status/2136397898979971144 (2026-12-25, 0 likes, an X account): "Information-based Invariance, Equivariance, and Expressivity for Graph Neural Networks https://t.co/PRBr3Cd5jN"
 
-## 9. The Expressive Power of Random-Feature MPNNs Across Graph Sizes
+## 8. Magnetic structure prediction with E(3)-equivariant graph neural networks
 
-https://arxiv.org/abs/2610.12809 . 2026-10-08 . Robert R. Nerem, Mitchell Black, Antonis Vasileiou et al.
+https://arxiv.org/abs/2612.38605 . 2026-12-23 . Jiefeng Ye, Haotian Liu, Yongping Zheng et al.
 
-**X posts naming it:** 0
+**X posts naming it:** 1
 
-> Continuous random node features increase the expressivity of message-passing neural networks (MPNNs), but existing theoretical analyses are not fine-grained enough to capture their limitations, particularly in approximating functions across graph sizes or under a fixed number of random bits. We develop a population-level framework for size-uniform approximation. For MPNNs with a...
+> Atomic-scale spin arrangements in crystals underpin diverse emergent quantum phenomena and spintronic functionalities. Predicting magnetic configurations remains challenging owing to the vast space of possible spin orientations, while experimental constraints leave most magnetic structures undetermined. Recent approaches to magnetic structure prediction typically combine symmetry-guided candidate...
 
+- https://x.com/i/status/2136281372884943162 (2026-12-25, 0 likes, an X account): "Magnetic structure prediction with E(3)-equivariant graph neural networks Jiefeng Ye, Haotian Liu, Yongping Zheng, Zhigao Huang, Jian-Min Zh"
 
-## 10. Node-level Graph Neural Architecture Search Framework
+## 9. On the Robustness of Geometric Graph Neural Networks to Manifold Perturbations
 
-https://arxiv.org/abs/2610.09297 . 2026-10-07 . Lintao Yanga, Sirui Lia, Yaqing Wang et al.
+https://arxiv.org/abs/2612.35909 . 2026-12-21 . Caio F. Deberaldini Netto, Joshua Brown, Luana Ruiz
 
-**X posts naming it:** 0
+**X posts naming it:** 1
 
-> In recent years, Graph Neural Networks (GNNs) and architecture search frameworks have gained extensive application in non-Euclidean data processing, attributable to their superior capacity in managing unstructured data. Nevertheless, traditional approaches typically apply uniform convolution operations to all nodes, regardless of their varying structural and feature characteristics, which can...
+> When graph neural networks (GNNs) are trained on graphs built from embeddings of manifold-valued data, the graph operator is tied to the data itself, so that perturbing a handful of embeddings can reshape every edge of the underlying kernel. Whether this fragility propagates to the output of the trained GNN is the question we address in this paper. Starting from a perturbation model at the level...
 
+- https://x.com/i/status/2135635840109773283 (2026-12-23, 0 likes, an X account): "On the Robustness of Geometric Graph Neural Networks to Manifold Perturbations https://t.co/mOwTL8dgiv"
+
+## 10. New Ways to Construct Graph Neural Networks from Variational Models and Control Approaches
+
+https://arxiv.org/abs/2612.33119 . 2026-12-20 . Lingfeng Li, Hao Liu, Xue-Cheng Tai et al.
+
+**X posts naming it:** 1
+
+> Graph neural networks (GNNs) have recently gained significant research attention and found applications across diverse domains. Unlike traditional convolutional neural networks (CNNs), which operate on structured grids, GNNs are defined on unstructured graphs. Despite their wide applications, there remains a lack of work providing mathematical interpretations of GNNs. In this paper, we propose a...
+
+- https://x.com/i/status/2135578399988961377 (2026-12-23, 0 likes, an X account): "New Ways to Construct Graph Neural Networks from Variational Models and Control Approaches Lingfeng Li, Hao Liu, Xue-Cheng Tai, Raymond Hon-"

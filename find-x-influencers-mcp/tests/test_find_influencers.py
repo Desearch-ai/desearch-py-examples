@@ -2,6 +2,7 @@ import hashlib
 import json
 import os
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -20,7 +21,7 @@ POSTS = [post(1, "alpha", 10), post(2, "alpha", 30), post(3, "beta", 5), post(4,
 
 def test_build_args_adds_no_retweets_and_keeps_parentheses():
     a = fi.build_args('("sourdough" OR "bread baking") lang:en', 30)
-    assert a == {"query": '("sourdough" OR "bread baking") lang:en -is:retweet', "count": 30}
+    assert a == {"query": '("sourdough" OR "bread baking") lang:en -is:retweet', "count": 30, "compact": False}
 
 
 def test_build_args_never_sends_exclude_domains():
@@ -74,3 +75,28 @@ def test_main_exits_without_key_file(tmp_path):
 @pytest.mark.skipif(not os.path.exists("/home/box/.keti/desearch-api-key"), reason="builder box only")
 def test_builder_key_fingerprint():
     assert fi.key_fingerprint(fi.read_key("/home/box/.keti/desearch-api-key")) == "560b"
+
+
+class _FakeSession:
+    def __init__(self, replies):
+        self.replies, self.calls = list(replies), 0
+
+    async def call_tool(self, tool, args, read_timeout_seconds=None):
+        self.calls += 1
+        err, text = self.replies.pop(0)
+        return SimpleNamespace(is_error=err, content=[SimpleNamespace(text=text)])
+
+
+def test_call_checked_retries_once_when_server_asks(monkeypatch):
+    async def no_sleep(_):
+        return None
+    monkeypatch.setattr(fi.asyncio, "sleep", no_sleep)
+    s = _FakeSession([(True, "X Search error: HTTP 429: at capacity. Retry after 1 second."), (False, "[]")])
+    res = fi.asyncio.run(fi.call_checked(s, "x-search", {}))
+    assert res.is_error is False and s.calls == 2
+
+
+def test_call_checked_exits_on_tool_error():
+    s = _FakeSession([(True, "MCP error -32602: Tool x not found")])
+    with pytest.raises(SystemExit):
+        fi.asyncio.run(fi.call_checked(s, "x-search", {}))

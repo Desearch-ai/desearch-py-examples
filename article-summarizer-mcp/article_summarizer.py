@@ -4,8 +4,8 @@ Made by Desearch, https://desearch.ai
 
 Reads one public article with the MCP `extract` tool (plain text, no JavaScript
 rendering), picks 5 key sentences and up to 8 sentences that carry a number, and
-quotes them as written. With --related it also runs the MCP `ai-search` tool
-(web) to list other pages that cover the same story.
+quotes them as written. With --related it also runs the MCP `search` tool
+(web titles and links) to list other pages that cover the same story.
 Nothing is rewritten: each bullet is a sentence from the text Desearch fetched.
 """
 import argparse
@@ -72,11 +72,11 @@ def title_from_url(url):
 
 
 def build_related_args(title):
-    """ai-search arguments to find other pages on the same story. No domain filters."""
+    """search arguments to find other pages on the same story. No domain filters."""
     t = " ".join((title or "").split())
     if not t:
         raise ValueError("title is empty")
-    return {"prompt": f"news and articles about: {t}", "tools": ["web"], "result_type": "ONLY_LINKS"}
+    return {"query": f"news and articles about: {t}"}
 
 
 def parse_extract(content):
@@ -84,7 +84,7 @@ def parse_extract(content):
     text = ""
     for item in content or []:
         t = item.get("text") if isinstance(item, dict) else getattr(item, "text", None)
-        if t:
+        if t and not t.startswith("Cost of this call:"):  # the server can add the call cost as a second item
             text += t
     if text.startswith("Extract error:"):
         cost = None
@@ -182,7 +182,7 @@ def numbers_mentioned(text, limit=8):
 
 
 def related_links(data, article_url, limit=3):
-    """Links from an ai-search response, skipping the article's own site."""
+    """Links from a search response, skipping the article's own site."""
     own = urllib.parse.urlparse(article_url).netloc.lower().removeprefix("www.")
     rows, seen = [], set()
     if not isinstance(data, dict):
@@ -247,7 +247,10 @@ async def call_tools(calls, key):
             await s.initialize()
             for tool, args in calls:
                 res = await s.call_tool(tool, args, read_timeout_seconds=180)
-                out.append([c.model_dump(mode="json") for c in res.content])
+                content = [c.model_dump(mode="json") for c in res.content]
+                if getattr(res, "is_error", False) and tool != "extract":
+                    sys.exit(f"{tool} tool error: {json.dumps(content)[:300]}")
+                out.append(content)
     return out
 
 
@@ -263,8 +266,8 @@ def fetch(url, key, related=False, retries=1):
     ex = parse_extract(results[-1])
     if related and "text" in ex and not is_near_empty(ex["text"]):
         rargs = build_related_args(title_from_url(url))
-        results.append(asyncio.run(call_tools([("ai-search", rargs)], key))[0])
-        calls.append(("ai-search", rargs))
+        results.append(asyncio.run(call_tools([("search", rargs)], key))[0])
+        calls.append(("search", rargs))
     return calls, results
 
 
@@ -285,7 +288,7 @@ def summarize(url, calls, results, bullets=5):
 def main(argv=None):
     p = argparse.ArgumentParser(description="Summarize one article with the Desearch MCP extract tool")
     p.add_argument("url", help="a full link to a public article")
-    p.add_argument("--related", action="store_true", help="also list other pages on the same story (ai-search, web)")
+    p.add_argument("--related", action="store_true", help="also list other pages on the same story (search tool)")
     p.add_argument("--bullets", type=int, default=5, help="key sentences to keep (default 5)")
     p.add_argument("--key-file", default=DEFAULT_KEY_FILE)
     p.add_argument("--raw", help="save raw responses JSON to this file")
@@ -316,7 +319,7 @@ def main(argv=None):
     print(f"(key ...{key_fingerprint(key)})" if key else "(from saved run)")
     print(out)
     n_extract = sum(1 for t, _ in calls if t == "extract")
-    print(f"\nCalls: {n_extract} extract" + (f", 1 ai-search (${cost:.4f})" if len(calls) > n_extract else ""))
+    print(f"\nCalls: {n_extract} extract" + (", 1 search" + (f" (${cost:.4f})" if cost else "") if len(calls) > n_extract else ""))
 
 
 if __name__ == "__main__":

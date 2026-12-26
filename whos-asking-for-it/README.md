@@ -25,7 +25,7 @@ Keep OR terms inside parentheses. `-filter:retweets` and `lang en` are added for
 The intent label is a simple keyword check: High needs a clear ask ("can anyone recommend", "switching from") plus a question mark, Medium is an open question, and everything else is Low. It is a rough hint, not a judgment, so read the posts yourself.
 
 ## Sample output (searches from 2026-10-03, handles, text and links hidden)
-See `sample-output.txt`. A live run from 2026-10-19 is in `samples/live-run-2026-10-19.md`.
+See `sample-output.txt`. A live run from 2026-12-26 is in `samples/live-run-2026-12-26.md`.
 ```
 4 + 22 + 3 posts returned, 29 kept (2026-09-03 to 2026-10-03), first 8 shown
 Rank | Intent | Date | Who | What they said | Link
@@ -34,7 +34,7 @@ Rank | Intent | Date | Who | What they said | Link
 ```
 
 ## No-code version
-Paste the prompt in `saved-prompt.md` into Cursor or Claude with the Desearch MCP server connected (`https://mcp.desearch.ai/mcp`, key in the `Authorization` header). The prompt reads each post in full and groups it as Asks, Complaints, Opinions, or Promo and news, in tables with links, keeps your date window, and adds a Reddit pass through `ai-search` as a separate "date not confirmed" list.
+Paste the prompt in `saved-prompt.md` into your MCP client with the Desearch MCP server connected (`https://mcp.desearch.ai/mcp/social`, key in the `Authorization` header). The prompt reads each post in full and groups it as Asks, Complaints, Opinions, or Promo and news, in tables with links, keeps your date window, and adds a Reddit pass through the `reddit` tool as a separate list.
 
 ## Tests (offline, no key needed)
 ```

@@ -8,7 +8,7 @@ Authors of X posts are shown as a user. These are the pages and posts Desearch r
 
 ## Connect Desearch in Cursor or Claude Code
 
-Create a key at [console.desearch.ai](https://console.desearch.ai). The server is `https://mcp.desearch.ai/mcp`. Send the API key in the `Authorization` header as `Bearer <key>`.
+Create a key at [console.desearch.ai](https://console.desearch.ai). The server is `https://mcp.desearch.ai/mcp/full`. Send the API key in the `Authorization` header as `Bearer <key>`.
 
 Cursor, in `~/.cursor/mcp.json`:
 
@@ -16,7 +16,7 @@ Cursor, in `~/.cursor/mcp.json`:
 {
   "mcpServers": {
     "desearch": {
-      "url": "https://mcp.desearch.ai/mcp",
+      "url": "https://mcp.desearch.ai/mcp/full",
       "headers": {
         "Authorization": "Bearer <key>"
       }
@@ -28,7 +28,7 @@ Cursor, in `~/.cursor/mcp.json`:
 Claude Code:
 
 ```bash
-claude mcp add --transport http desearch https://mcp.desearch.ai/mcp \
+claude mcp add --transport http desearch https://mcp.desearch.ai/mcp/full \
   --header "Authorization: Bearer $DESEARCH_API_KEY"
 ```
 
@@ -46,13 +46,13 @@ TODAY: 2026-10-15
 
 You list public pages and posts Desearch returned that mention BRAND, written by others.
 
-1. Web and X. Call ai-search with:
-   {"prompt": "Third-party reviews, articles and posts that mention BRAND, WHAT IT IS, from the past month",
-    "tools": ["web", "twitter"], "result_type": "ONLY_LINKS",
-    "start_date": "<TODAY minus 30 days>T00:00:00Z", "end_date": "<TODAY>T23:59:59Z"}
+1. Web. Call search-api with:
+   {"query": "Third-party reviews, articles and posts that mention BRAND, WHAT IT IS",
+    "start_date": "<TODAY minus 30 days>", "end_date": "<TODAY>", "count": 20}
+   Use the "results" list (title, url, published_date, highlights).
    Results can include pages on OWN DOMAINS. Step 3 removes them.
 
-2. More X posts. Call x-search with:
+2. X posts. Call x-search with:
    {"query": "(BRAND TERMS) -from:OWN ACCOUNT", "start_date": <TODAY minus 30 days>, "end_date": TODAY, "min_likes": 5, "count": 20}
    Keep the OR group in parentheses exactly as written.
 
@@ -114,7 +114,8 @@ Base URL `https://api.desearch.ai`. The script sends the key in the `Authorizati
 
 ## Sample output (2026-10-15, brand: Raycast)
 
-- Web and X from `ai-search`, plus 20 X posts from `x-search`, last 30 days.
+- The sample comes from an earlier version of the prompt. Its step 1 called a tool the hosted server no longer lists; step 1 now calls `search-api` for web pages only, and X posts come from `x-search`.
+- Web and X from that earlier step 1, plus 20 X posts from `x-search`, last 30 days.
 - 6 of 10 web pages in that run were on the brand's own site and were left out by hand.
 - 1 post in 30 was about something else (a game, with no Raycast in the text).
 

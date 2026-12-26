@@ -9,8 +9,9 @@ Offline:   python forum_intent_board.py --from-raw output/raw-YYYY-MM-DD.json
 import argparse, asyncio, csv, datetime as dt, json, os, re, sys, time
 from urllib.parse import urlparse
 
-MCP_URL = "https://mcp.desearch.ai/mcp"
+MCP_URL = "https://mcp.desearch.ai/mcp/full"  # lists both search-api and reddit
 SOURCES = ("hackernews", "reddit")
+WINDOW_DAYS = {"day": 1, "week": 7, "month": 31, "year": 366, "all": None}
 
 # Intent rules: phrase -> weight. Matched case-insensitively on title + snippet.
 INTENT_RULES = [
@@ -62,6 +63,32 @@ def thread_id(url):
 
 
 # ---------- live calls ----------
+def call_for(kw, src, window, today):
+    """(tool, arguments) for one keyword and source: search-api on news.ycombinator.com, or the reddit tool."""
+    if src == "hackernews":
+        a = {"query": kw, "include_domains": ["news.ycombinator.com"], "count": 10}
+        days = WINDOW_DAYS[window]
+        if days:
+            a["start_date"] = (today - dt.timedelta(days=days)).isoformat()
+        return "search-api", a
+    return "reddit", {"action": "search", "query": kw, "sort": "relevance", "timeframe": window}
+
+
+def items_from(src, body):
+    """Tool result -> [{title, link, snippet, published_date}] for one source."""
+    out = []
+    for r in body.get("results") or []:
+        if not isinstance(r, dict):
+            continue
+        if src == "hackernews":
+            out.append({"title": r.get("title", ""), "link": r.get("url", ""), "snippet": " ".join(r.get("highlights") or []),
+                        "published_date": r.get("published_date")})
+        else:
+            out.append({"title": r.get("title", ""), "link": r.get("url", ""), "snippet": r.get("text") or "",
+                        "published_date": (r.get("createdAt") or "")[:10] or None})
+    return out
+
+
 async def run_mcp(keywords, args, key):
     import httpx2  # noqa: F401  (installed with mcp)
     from mcp import ClientSession
@@ -73,29 +100,31 @@ async def run_mcp(keywords, args, key):
         async with streamable_http_client(MCP_URL, http_client=client) as (r, w):
             async with ClientSession(r, w) as s:
                 await s.initialize()
+                today = now_local().date()
                 for kw in keywords:
                     for src in SOURCES:
-                        a = {"prompt": kw, "tools": [src], "result_type": args.result_type}
-                        if args.date_filter:
-                            a["date_filter"] = args.date_filter
-                        t0 = time.time(); at = now_local().isoformat(timespec="seconds")
+                        tool, a = call_for(kw, src, args.window, today)
+                        t0 = time.time(); at = now_local().isoformat(timespec="seconds"); meta = {}
                         try:
-                            res = await s.call_tool("ai-search", a)
+                            res = await s.call_tool(tool, a)
                             text = res.content[0].text if res.content else ""
-                            err = bool(res.is_error)
+                            err, meta = bool(res.is_error), res.meta or {}
                         except Exception as e:  # keep going, log it
                             text, err = f"{type(e).__name__}: {e}", True
                         try:
                             body = json.loads(text)
+                            if not isinstance(body, dict):
+                                body = {"_text": text}
                         except Exception:
                             body = {"_text": text}
-                        c = {"keyword": kw, "source": src, "arguments": a, "at": at, "seconds": round(time.time() - t0, 2),
-                             "is_error": err, "cost_usd": body.get("cost_usd"), "usage_count": body.get("usage_count"),
-                             "results": body.get("search") or [], "extra_keys": sorted(k for k in body if k != "search")}
+                        c = {"keyword": kw, "source": src, "tool": tool, "arguments": a, "at": at, "seconds": round(time.time() - t0, 2),
+                             "is_error": err, "cost_usd": body.get("cost_usd", meta.get("cost_usd")),
+                             "usage_count": body.get("usage_count", meta.get("usage_count")),
+                             "results": items_from(src, body), "extra_keys": sorted(k for k in body if k != "results")}
                         if err or "_text" in body:
                             c["error_text"] = text[:500]
                         calls.append(c)
-                        print(f"{at} ai-search {src:10s} {kw!r}: {len(c['results'])} links, cost {c['cost_usd']}", flush=True)
+                        print(f"{at} {tool} {src:10s} {kw!r}: {len(c['results'])} links, cost {c['cost_usd']}", flush=True)
     return calls
 
 
@@ -141,7 +170,7 @@ def check_links(urls):
 # ---------- build ----------
 def build(raw, outdir, redact, board_size):
     date = raw["run_date"]; rows, seen = [], {}
-    window = raw.get("date_filter_days")
+    window = raw.get("window_days")
     run_ts = dt.datetime.fromisoformat(raw["run_started"]).timestamp()
     for c in raw["calls"]:
         for rank, it in enumerate(c["results"], 1):
@@ -156,6 +185,8 @@ def build(raw, outdir, redact, board_size):
             score, hits = intent(text); ok, ratio = on_topic(c["keyword"], text)
             chk = raw.get("link_checks", {}).get(url, {})
             created = chk.get("created_utc")
+            if not created and it.get("published_date"):
+                created = dt.datetime.fromisoformat(it["published_date"][:10]).replace(tzinfo=dt.timezone.utc).timestamp()
             age = round((run_ts - created) / 86400, 1) if created else None
             row = {"keyword": c["keyword"], "source": "hn" if c["source"] == "hackernews" else "reddit", "rank": rank,
                    "title": scrub(title, redact), "title_source": title_src, "url": scrub(url, redact) if redact else url,
@@ -187,13 +218,13 @@ def build(raw, outdir, redact, board_size):
     L = [f"# Forum Intent Board, {date}", "", "Made by [Desearch](https://desearch.ai).", "",
          f"Niche: {raw.get('niche','')}. Public HN and Reddit threads Desearch returned for {len(raw['keywords'])} keywords "
          f"on this run (HN {n('hn')} rows, Reddit {n('reddit')} rows, {len(seen)} unique links). Rows below have an intent score of {INTENT_MIN} or more, "
-         "match the keyword by the on-topic rule and are thread links (HN threads checked live on the run date). Sorted by intent score, then newest thread first.", "",
+         "match the keyword by the on-topic rule and are thread links. Sorted by intent score, then newest thread first.", "",
          "| # | Score | Source | Keyword | Thread | Thread date (UTC) | Intent terms |", "|---|---|---|---|---|---|---|"]
     for i, r in enumerate(board, 1):
         t = r["title"].replace("|", "/")[:110]
         L.append(f"| {i} | {r['intent_score']} | {r['source']} | {r['keyword']} | [{t}]({r['url']}) | {r['thread_created_utc'] or 'n/a'} | {r['intent_terms']} |")
     L += ["", f"Board rows: {len(board)} of {len(cand)} candidates. Calls: {len(raw['calls'])}, cost reported by the tool: ${cost:.4f}.",
-          "HN thread dates come from the public HN item data, checked on the run date; Reddit rows show no date. Open the thread before you reply: many are older discussions that still rank for the keyword."]
+          "Thread dates come from the link check when it ran, else from the date the tool returned. Open the thread before you reply: some are older discussions that still rank for the keyword."]
     open(os.path.join(outdir, f"{date}-board.md"), "w").write("\n".join(L) + "\n")
     print(f"rows {len(rows)} (hn {n('hn')}, reddit {n('reddit')}), unique {len(seen)}, board {len(board)}, cost ${cost:.4f}")
     return rows, board
@@ -212,8 +243,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("keywords", nargs="?")
     ap.add_argument("--from-raw")
-    ap.add_argument("--date-filter", default="PAST_MONTH", help="ai-search date_filter; '' to omit")
-    ap.add_argument("--result-type", default="ONLY_LINKS", choices=["ONLY_LINKS", "LINKS_WITH_FINAL_SUMMARY"])
+    ap.add_argument("--window", default="month", choices=list(WINDOW_DAYS),
+                    help="Reddit timeframe, and the HN start_date that many days back (default month)")
     ap.add_argument("--no-link-check", action="store_true")
     ap.add_argument("--board-size", type=int, default=20)
     ap.add_argument("--redact-file")
@@ -227,11 +258,9 @@ def main():
         cfg = json.load(open(a.keywords)); kws = cfg["keywords"][:8]
         key = os.environ.get("DESEARCH_API_KEY") or sys.exit("set DESEARCH_API_KEY")
         start = now_local()
-        days = {"PAST_24_HOURS": 1, "PAST_2_DAYS": 2, "PAST_WEEK": 7, "PAST_2_WEEKS": 14, "PAST_MONTH": 31,
-                "PAST_2_MONTHS": 62, "PAST_YEAR": 366, "PAST_2_YEARS": 731}.get(a.date_filter)
         calls = asyncio.run(run_mcp(kws, a, key))
         raw = {"run_date": start.strftime("%Y-%m-%d"), "run_started": start.isoformat(timespec="seconds"), "niche": cfg.get("niche", ""),
-               "keywords": kws, "date_filter": a.date_filter, "date_filter_days": days, "result_type": a.result_type, "calls": calls}
+               "keywords": kws, "window": a.window, "window_days": WINDOW_DAYS[a.window], "calls": calls}
         if a.full_raw:
             json.dump(raw, open(a.full_raw, "w"), indent=1)
         if not a.no_link_check:

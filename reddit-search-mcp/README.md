@@ -2,9 +2,7 @@
 
 Made by Desearch, https://desearch.ai
 
-Saved prompt and tiny Python CLI that searches Reddit threads on a topic through the hosted Desearch MCP `ai-search` tool with `tools: ["reddit"]`, and prints the thread links plus a short summary.
-
-Why MCP: the REST API reference lists only `web` and `twitter` as `ai-search` sources (OpenAPI checked 2026-10-16), while the hosted MCP `ai-search` tool lists `reddit`. This example uses MCP.
+Saved prompt and tiny Python CLI that searches Reddit posts on a topic through the hosted Desearch MCP `reddit` tool (action `search`) at `https://mcp.desearch.ai/mcp/social`, and prints each post with its subreddit, date, comment count and link.
 
 ## Setup
 ```
@@ -16,25 +14,32 @@ export DESEARCH_API_KEY=...   # from console.desearch.ai
 ## Run
 ```
 python reddit_search.py "What do people recommend for keeping houseplants alive in winter?"
-python reddit_search.py "houseplants winter care tips" --links-only --raw out.json
+python reddit_search.py "houseplants winter care tips" --sort new --links-only --raw out.json
 ```
 
-## Sample output (2026-10-16)
+Options: `--sort` relevance (default), new, top or comment_count; `--links-only` prints only title and link; `--raw` saves the full JSON response.
+
+## Sample output (2026-12-26)
 ```
-1. (title hidden by Reddit login page)
+1. What are the unspoken rules of caring for houseplants in the winter?
+   r/houseplants | 2023-11-03 | 105 comments
    https://www.reddit.com/r/houseplants/comments/17n2iii/what_are_the_unspoken_rules_of_caring_for/
-2. r/houseplants on Reddit: How does anyone keep their plants alive in the winter?!?
+2. How does anyone keep their plants alive in the winter?!?
+   r/houseplants | 2022-01-24 | 18 comments
    https://www.reddit.com/r/houseplants/comments/sbrqzx/how_does_anyone_keep_their_plants_alive_in_the/
+3. it's my first winter with plants and I feel like they're all dying. what the hell is going on 😭
+   r/houseplants | 2022-12-20 | 5 comments
+   https://www.reddit.com/r/houseplants/comments/zqb0r0/its_my_first_winter_with_plants_and_i_feel_like/
+4. How to care for plants over winter in a very cold house?
+   r/houseplants | 2022-09-04 | 9 comments
+   https://www.reddit.com/r/houseplants/comments/x5lmuj/how_to_care_for_plants_over_winter_in_a_very_cold/
 ...
-Summary:
-People recommend keeping houseplants alive in winter by ensuring they are kept warm and protected from cold drafts ...
-Cost: $0.004
 ```
 
-Notes from the test run: some results have the title "Welcome to Reddit" (the script relabels them), results have no post dates, and a run returned threads from past years even with a one-month date range.
+Notes from the test run: the run returned 28 posts on plant care; a few were about outdoor plants. The default relevance sort is not limited by date, so most posts were from earlier years (2019 to 2026). Use `--sort new` for recent posts.
 
 ## No-code version
-Paste the prompt in `saved-prompt.md` into Cursor or Claude Code with the Desearch MCP server connected.
+Paste the prompt in `saved-prompt.md` into your MCP client with the Desearch MCP server connected at `https://mcp.desearch.ai/mcp/social`.
 
 ## Tests (offline, no key needed)
 ```

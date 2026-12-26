@@ -2,7 +2,7 @@
 
 Made by [Desearch](https://desearch.ai).
 
-Paste this into Claude or Cursor with the Desearch MCP server (`https://mcp.desearch.ai/mcp`) connected. Send your API key in the `Authorization` header as `Bearer <key>`. Fill in the lines at the top. Update LAST CHECK each time from the last line of the output.
+Paste this into Claude or Cursor with the Desearch MCP server (`https://mcp.desearch.ai/mcp/social`) connected. Send your API key in the `Authorization` header as `Bearer <key>`. Fill in the lines at the top. Update LAST CHECK each time from the last line of the output.
 
 ```text
 KEYWORDS: "home espresso" OR "espresso machine" OR "latte art"

@@ -9,9 +9,10 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 import sys
 
-MCP_URL = "https://mcp.desearch.ai/mcp"
+MCP_URL = "https://mcp.desearch.ai/mcp/social"
 DEFAULT_KEY_FILE = os.path.expanduser("~/.desearch-api-key")
 
 
@@ -36,7 +37,7 @@ def build_args(topic, count=50, verified=None, min_likes=None):
     q = topic.strip()
     if "-is:retweet" not in q:
         q += " -is:retweet"
-    args = {"query": q, "count": int(count)}
+    args = {"query": q, "count": int(count), "compact": False}
     if verified is not None:
         args["verified"] = bool(verified)
     if min_likes is not None:
@@ -84,6 +85,20 @@ def rank_authors(posts, min_posts=2):
     out.sort(key=lambda a: (a["likes"], a["posts"]), reverse=True)
     return out
 
+async def call_checked(s, tool, args):
+    """Call one tool. Retry once when the server asks to retry (X Search at capacity); exit on any other error."""
+    for attempt in (1, 2):
+        res = await s.call_tool(tool, args, read_timeout_seconds=180)
+        if not getattr(res, "is_error", False):
+            return res
+        text = " ".join(getattr(c, "text", "") or "" for c in res.content)
+        wait = re.search(r"Retry after (\d+) seconds?", text)
+        if attempt == 1 and wait:
+            await asyncio.sleep(min(int(wait.group(1)), 30))
+            continue
+        sys.exit(f"{tool} tool error: {text[:300]}")
+
+
 
 async def search(args, key):
     from mcp import ClientSession
@@ -94,7 +109,7 @@ async def search(args, key):
             streamable_http_client(MCP_URL, http_client=hc) as streams:
         async with ClientSession(streams[0], streams[1]) as s:
             await s.initialize()
-            res = await s.call_tool("x-search", args, read_timeout_seconds=180)
+            res = await call_checked(s, "x-search", args)
             return parse_posts([c.model_dump() for c in res.content])
 
 

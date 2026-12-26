@@ -1,37 +1,60 @@
 {
  "wiki": {
-  "search": [
+  "summary": {
+   "text": "Carbon credits are tradable [1]. Markets [2].",
+   "citations": [
+    {
+     "index": 1,
+     "url": "https://en.wikipedia.org/wiki/Carbon_offsets_and_credits",
+     "title": ""
+    },
+    {
+     "index": 2,
+     "url": "https://en.wikipedia.org/wiki/Carbon_emission_trading",
+     "title": ""
+    }
+   ]
+  },
+  "results": [
    {
+    "url": "https://en.wikipedia.org/wiki/Carbon_offsets_and_credits",
     "title": "Carbon offsets and credits - Wikipedia",
-    "link": "https://en.wikipedia.org/wiki/Carbon_offsets_and_credits",
-    "snippet": "A close look at the quality of REDD+ carbon credits (PDF). Climate Focus. Page 5. ↑ Collias, Anthony (2020-11-17). \"Gold Standard: Why do we carbon offset with them?\". The Treepoints Blog. Retrieved 2022-12-24. ↑ Michaelowa, Axel; Shishlov, Igor; Hoch, Stephan; Bofill, Patricio; Espelage, Aglaja (2019). Overview",
     "published_date": "2005-07-27",
-    "author": "Authority control databases National United States Japan Israel Other Yale LUX"
+    "highlights": [
+     "A close look at the quality of REDD+ carbon credits (PDF). Climate Focus. Page 5. ↑ Collias, Anthony (2020-11-17). \"Gold Standard: Why do we carbon offset with them?\". The Treepoints Blog. Retrieved 2022-12-24. ↑ Michaelowa, Axel; Shishlov, Igor; Hoch, Stephan; Bofill, Patricio; Espelage, Aglaja (2019). Overview"
+    ]
    },
    {
+    "url": "https://en.wikipedia.org/wiki/Personal_Carbon_Credits",
     "title": "Personal carbon credits - Wikipedia",
-    "link": "https://en.wikipedia.org/wiki/Personal_Carbon_Credits",
-    "snippet": "Personal carbon credits are carbon credits created and owned by individuals who reduce their green house gas (GHG) emissions by a real and verifiable amount. Individuals cause GHG emissions from a variety of direct and indirect activities including transportation use, electrical use and home",
-    "published_date": "2009-09-24"
+    "published_date": "2009-09-24",
+    "highlights": [
+     "Personal carbon credits are carbon credits created and owned by individuals who reduce their green house gas (GHG) emissions by a real and verifiable amount. Individuals cause GHG emissions from a variety of direct and indirect activities including transportation use, electrical use and home"
+    ]
    },
    {
+    "url": "https://en.wikipedia.org/wiki/Carryover_credits",
     "title": "Carryover credits - Wikipedia",
-    "link": "https://en.wikipedia.org/wiki/Carryover_credits",
-    "snippet": "Carryover Credits (Kyoto carryover credits) are a carbon accounting measure by which nations count historical emission reductions that exceeded previous international goals towards its current targets. In essence, carryover credits represent the volume of emissions a country could have released,",
-    "published_date": "2019-12-16"
+    "published_date": "2019-12-16",
+    "highlights": [
+     "Carryover Credits (Kyoto carryover credits) are a carbon accounting measure by which nations count historical emission reductions that exceeded previous international goals towards its current targets. In essence, carryover credits represent the volume of emissions a country could have released,"
+    ]
    },
    {
+    "url": "https://en.wikipedia.org/wiki/Talk:Carbon_credit",
     "title": "Talk:Carbon credit - Wikipedia",
-    "link": "https://en.wikipedia.org/wiki/Talk:Carbon_credit",
-    "snippet": "I am not sure. Would the existing articles on carbon credit and carbon offset both be merged into \"carbon allowance\"? At this stage, the terms \"carbon credit\" and \"carbon offset\" seem to be the more familiar names (but they often seem to get mixed up in practice)."
+    "published_date": null,
+    "highlights": [
+     "I am not sure. Would the existing articles on carbon credit and carbon offset both be merged into \"carbon allowance\"? At this stage, the terms \"carbon credit\" and \"carbon offset\" seem to be the more familiar names (but they often seem to get mixed up in practice)."
+    ]
    },
    {
+    "url": "https://fr.wikipedia.org/wiki/Cr%C3%A9dit_carbone",
     "title": "Crédit carbone - Wikipédia",
-    "link": "https://fr.wikipedia.org/wiki/Cr%C3%A9dit_carbone",
-    "snippet": ""
+    "published_date": null,
+    "highlights": []
    }
-  ],
-  "completion": "Carbon credits are tradable [1](https://en.wikipedia.org/wiki/Carbon_offsets_and_credits). Markets [15](https://en.wikipedia.org/wiki/Carbon_emission_trading)."
+  ]
  },
  "web": {
   "data": [

@@ -76,18 +76,18 @@ def test_title_from_url_slug():
     assert asum.title_from_url("https://paulgraham.com/greatwork.html") == "greatwork"
 
 
-def test_related_args_web_only_links():
+def test_related_args_search_query():
     a = asum.build_related_args("small ai models")
-    assert a == {"prompt": "news and articles about: small ai models", "tools": ["web"], "result_type": "ONLY_LINKS"}
+    assert a == {"query": "news and articles about: small ai models"}
     with pytest.raises(ValueError):
         asum.build_related_args("  ")
 
 
 def test_related_links_skip_own_site_and_dupes():
-    data = {"search": [{"title": "Own", "link": "https://example-news.com/a"},
-                       {"title": "Other", "link": "https://other.org/b"},
-                       {"title": "Other", "link": "https://other.org/b"},
-                       {"title": "Third", "link": "https://third.net/c"}], "cost_usd": 0.004}
+    data = {"results": [{"id": "https://example-news.com/a", "title": "Own", "url": "https://example-news.com/a"},
+                        {"id": "https://other.org/b", "title": "Other", "url": "https://other.org/b"},
+                        {"id": "https://other.org/b", "title": "Other", "url": "https://other.org/b"},
+                        {"id": "https://third.net/c", "title": "Third", "url": "https://third.net/c"}]}
     assert [r["link"] for r in asum.related_links(data, URL)] == ["https://other.org/b", "https://third.net/c"]
 
 
@@ -117,17 +117,17 @@ def test_fetch_retries_once_on_no_content(monkeypatch):
     assert "Key points" in out and cost == 0.0
 
 
-def test_fetch_related_adds_ai_search_and_cost(monkeypatch):
+def test_fetch_related_adds_search(monkeypatch):
     replies = [mcp_text(ARTICLE),
-               [{"type": "text", "text": json.dumps({"search": [{"title": "T", "link": "https://other.org/b"}], "cost_usd": 0.004})}]]
+               [{"type": "text", "text": json.dumps({"results": [{"id": "https://other.org/b", "title": "T", "url": "https://other.org/b"}]})}]]
 
     async def fake(calls, key):
         return [replies.pop(0)]
     monkeypatch.setattr(asum, "call_tools", fake)
     calls, results = asum.fetch(URL, "k", related=True)
-    assert [c[0] for c in calls] == ["extract", "ai-search"]
+    assert [c[0] for c in calls] == ["extract", "search"]
     out, cost = asum.summarize(URL, calls, results)
-    assert cost == 0.004 and "https://other.org/b" in out
+    assert cost == 0.0 and "https://other.org/b" in out
 
 
 def test_main_from_raw_offline(tmp_path, capsys):
@@ -233,3 +233,9 @@ def test_long_paragraph_and_case_sensitive_hatnote_check():
 def test_bare_year_with_footnote_still_skipped():
     text = "The software was released to the public in 2026.[12]"
     assert asum.numbers_mentioned(text) == []
+
+
+def test_parse_extract_skips_cost_item():
+    content = [{"type": "text", "text": json.dumps("Line one.\n\nLine two.")},
+               {"type": "text", "text": "Cost of this call: $0.0005 from the Desearch balance."}]
+    assert asum.parse_extract(content) == {"text": "Line one.\n\nLine two."}

@@ -1,7 +1,7 @@
 """Wikipedia Primer: a short, Wikipedia-grounded primer on any topic.
 
 Made by Desearch, https://desearch.ai
-Calls the hosted Desearch MCP `ai-search` tool with the Wikipedia source, cleans the
+Calls the hosted Desearch MCP `search-api` tool on English Wikipedia pages with a summary, cleans the
 results (drops File:, Talk:, Category: and Wikipedia: pages, marks non-English pages),
 turns citation numbers into links, and can add a short web cross-check with `web-search`.
 """
@@ -15,7 +15,7 @@ import sys
 import unicodedata
 from urllib.parse import unquote, urlparse
 
-MCP_URL = "https://mcp.desearch.ai/mcp"
+MCP_URL = "https://mcp.desearch.ai/mcp/full"  # lists search-api and web-search
 DEFAULT_KEY_FILE = os.path.expanduser("~/.desearch-api-key")
 # Wikipedia namespaces that are not articles. "<name> talk" variants (User talk, File talk...) are caught too.
 NON_ARTICLE_NAMESPACES = {
@@ -46,9 +46,23 @@ def key_fingerprint(key):
 def build_args(topic):
     if not topic or not topic.strip():
         raise ValueError("topic is empty")
-    t = topic.strip()
-    return {"prompt": f"{t}: what it is, how it works, key facts, criticism, and related topics",
-            "tools": ["wikipedia"], "result_type": "LINKS_WITH_FINAL_SUMMARY"}
+    return {"query": topic.strip(), "include_domains": ["en.wikipedia.org"], "summary": True, "count": 10}
+
+
+CITE_NUM = re.compile(r"\[(\d+)\]")
+
+
+def from_search_api(data):
+    """search-api result -> {"completion": summary with [n](url) citations, "search": [{title, link, snippet, published_date}]}."""
+    if not isinstance(data, dict):
+        return None
+    summary = data.get("summary") or {}
+    urls = {c.get("index"): c.get("url") for c in summary.get("citations") or [] if isinstance(c, dict)}
+    text = CITE_NUM.sub(lambda m: f"[{m.group(1)}]({urls[int(m.group(1))]})" if urls.get(int(m.group(1))) else "",
+                        summary.get("text") or "")
+    pages = [{"title": r.get("title", ""), "link": r.get("url", ""), "snippet": " ".join(r.get("highlights") or []),
+              "published_date": r.get("published_date")} for r in data.get("results") or [] if isinstance(r, dict)]
+    return {"completion": text, "search": pages}
 
 
 def web_args(topic):
@@ -214,8 +228,10 @@ async def run(topic, key, cross_check):
             streamable_http_client(MCP_URL, http_client=hc) as streams:
         async with ClientSession(streams[0], streams[1]) as s:
             await s.initialize()
-            res = await s.call_tool("ai-search", build_args(topic), read_timeout_seconds=180)
-            wiki = parse_json([c.model_dump() for c in res.content])
+            res = await s.call_tool("search-api", build_args(topic), read_timeout_seconds=180)
+            if getattr(res, "is_error", False):
+                sys.exit("search-api tool error: " + " ".join(getattr(c, "text", "") for c in res.content)[:300])
+            wiki = from_search_api(parse_json([c.model_dump() for c in res.content]))
             web = None
             if cross_check:
                 res = await s.call_tool("web-search", web_args(topic), read_timeout_seconds=180)

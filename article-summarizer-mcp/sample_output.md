@@ -1,4 +1,4 @@
-# Sample output (2026-10-18 16:03 Asia/Tbilisi)
+# Sample output (2026-12-26 05:52 Asia/Tbilisi)
 
 Made by Desearch, https://desearch.ai
 
@@ -22,9 +22,9 @@ Numbers mentioned:
 - $120bn, £90bn: "Donohoe said the World Bank had mobilised $120bn (£90bn) of private capital in the past year using guarantees and other financial instruments, at a time when many countries, including the US and the UK, were cutting their aid budgets."
 
 Other pages on the same story:
-- AI Offers Lifeline to Developing Economies in an Era of Weak Growth: https://www.worldbank.org/en/news/press-release/2026/08/04/ai-offers-lifeline-to-developing-economies-in-an-era-of-weak-growth
-- World Bank urges AI expansion in developing nations amid infrastructure gaps - Burundi Times: https://www.burunditimes.com/world-bank-urges-ai-expansion-in-developing-nations-amid-infrastructure-gaps/
-- World Bank warns developing countries have narrow window to embrace AI | The National: https://www.thenationalnews.com/future/technology/2026/08/04/world-bank-urges-developing-countries-to-embrace-ai-or-fall-behind/
+- WDR 2026: The Promise of Artificial Intelligence: https://www.worldbank.org/en/publication/wdr2026
+- AI Offers Lifeline to Developing Economies in an Era of Weak ...: https://www.worldbank.org/en/news/press-release/2026/08/04/ai-offers-lifeline-to-developing-economies-in-an-era-of-weak-growth
+- Tipping the scales: AI's dual impact on developing nations: https://blogs.worldbank.org/en/digital-development/tipping-the-scales--ai-s-dual-impact-on-developing-nations
 
-Calls: 1 extract, 1 ai-search ($0.0040)
+Calls: 1 extract, 1 search
 ```

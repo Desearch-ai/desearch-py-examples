@@ -10,7 +10,7 @@ These are the posts and pages Desearch returned for this search, not a list of p
 
 ## Connect Desearch in Cursor or Claude Code
 
-Create a key at [console.desearch.ai](https://console.desearch.ai). The server is `https://mcp.desearch.ai/mcp`. Send the API key in the `Authorization` header as `Bearer <key>`.
+Create a key at [console.desearch.ai](https://console.desearch.ai). The server is `https://mcp.desearch.ai/mcp/full`. Send the API key in the `Authorization` header as `Bearer <key>`.
 
 Cursor, in `~/.cursor/mcp.json`:
 
@@ -18,7 +18,7 @@ Cursor, in `~/.cursor/mcp.json`:
 {
   "mcpServers": {
     "desearch": {
-      "url": "https://mcp.desearch.ai/mcp",
+      "url": "https://mcp.desearch.ai/mcp/full",
       "headers": {
         "Authorization": "Bearer <key>"
       }
@@ -30,7 +30,7 @@ Cursor, in `~/.cursor/mcp.json`:
 Claude Code:
 
 ```bash
-claude mcp add --transport http desearch https://mcp.desearch.ai/mcp \
+claude mcp add --transport http desearch https://mcp.desearch.ai/mcp/full \
   --header "Authorization: Bearer $DESEARCH_API_KEY"
 ```
 

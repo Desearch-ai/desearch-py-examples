@@ -110,3 +110,32 @@ def test_render_from_snapshot(tmp_path):
                                                         "candidates": ps, "chosen": ["2610.00001", "2610.00002"]}))
     arxivchatter.render(str(tmp_path))
     assert (tmp_path / "papers.csv").read_text().splitlines()[1].startswith("1,2610.00002")
+
+
+def test_search_args_arxiv_only_in_window():
+    a = core.search_args("recent papers on graph neural networks", ("2026-11-26", "2026-12-26"))
+    assert a == {"query": "recent papers on graph neural networks", "include_domains": ["arxiv.org"], "count": 10,
+                 "highlights": False, "start_date": "2026-11-26", "end_date": "2026-12-26"}
+
+
+def test_first_json_skips_cost_line():
+    body = json.dumps({"results": [{"url": "https://arxiv.org/abs/2609.31466", "title": "Scaffold"}], "cost_usd": 0.003})
+    data = core.first_json([body, "Cost of this call: $0.003 from the Desearch balance."])
+    assert data["cost_usd"] == 0.003
+    papers, _ = core.collect_papers([("p", data["results"])])
+    assert list(papers) == ["2609.31466"]
+
+
+def test_retry_after_reads_singular_and_plural():
+    assert core.retry_after("HTTP 429: X search is at capacity. Retry after 1 second. You were not charged.") == 1
+    assert core.retry_after("Retry after 12 seconds.") == 12
+    assert core.retry_after("Tool x-search not found") is None
+
+
+def test_failed_x_search_is_not_counted_as_zero():
+    p = {"arxiv_id": "2612.00001", "title": "T", "abs_url": "u", "published": "2026-12-20", "in_window": True, "title_match": 1.0,
+         "mention_count": 0, "out_of_window_posts": 0, "posts": [], "extract_status": "ok_try1", "authors": [], "abstract": "",
+         "x_error": True}
+    assert "X search failed" in core.papers_csv([p], "now")
+    md = core.digest_md("t", [p], ("2026-11-26", "2026-12-26"), "now")
+    assert "X search failed for 1." in md and "**X posts naming it:** X search failed" in md
