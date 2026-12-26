@@ -36,6 +36,6 @@ Public pages and posts Desearch returned for Raycast on 2026-12-26: 20 web, 18 X
 | 11-30 | a terminal and Raycast are all they install on a new machine | positive | a user |
 | 11-27 | thinking about uninstalling Raycast, does not want ads in an app launcher | negative | a user |
 
-**Left out:** nothing. No web page was on raycast.com, no post came from the brand's own account, no link came back twice, and every item was about the Mac launcher app. One kept post was written by someone on the product team ("we added Widgets"); the prompt drops only the brand's own account, so it stays.
+**Left out:** nothing. No web page was on raycast.com, no post came from the brand's own account, and no link came back twice. All 38 mention Raycast, the software brand, so nothing was left out. Some are mainly about another app or another Raycast product. At least two kept posts read as written by the product team ("we added Widgets"); the prompt drops only the brand's own account, so they stay.
 
 **Tone of the 10 X posts above:** 5 positive, 2 neutral, 3 negative. Read each row yourself before you act on it.

@@ -17,7 +17,7 @@ Authors of X posts are shown as a user.
 
 1. Ran `search-api` with the product type in the query, the last 30 days and `count: 20`. 20 web pages came back, none on the brand's own site.
 2. Ran `x-search` with `(Raycast OR "raycast app") -from:raycast`, at least 5 likes, the last 30 days. 18 posts came back, none from the brand's own account.
-3. Checked for links on the brand's own domain and for duplicates (none), then read each item and labelled the tone. All 38 were about the Mac launcher app, so nothing was left out.
+3. Checked for links on the brand's own domain and for duplicates (none), then read each item and labelled the tone. All 38 mention Raycast, the software brand, so nothing was left out. Some are mainly about another app or another Raycast product.
 
 **What to expect:**
 

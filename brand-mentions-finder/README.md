@@ -116,6 +116,6 @@ Base URL `https://api.desearch.ai`. The script sends the key in the `Authorizati
 
 - From the saved prompt on `https://mcp.desearch.ai/mcp/full`: 20 web pages from `search-api` and 18 X posts from `x-search`, last 30 days.
 - No web page was on the brand's own site and no post came from the brand's own account.
-- All 38 were about the Mac launcher app, so nothing was left out.
+- All 38 mention Raycast, the software brand, so nothing was left out. Some are mainly about another app or another Raycast product.
 
 See [sample-output.md](sample-output.md). Each run writes `output/mentions.md` and `output/mentions.csv`.
