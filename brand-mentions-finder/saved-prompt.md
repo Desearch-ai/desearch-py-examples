@@ -10,7 +10,7 @@ WHAT IT IS: the Mac launcher app
 BRAND TERMS: Raycast OR "raycast app"
 OWN ACCOUNT: raycast
 OWN DOMAINS: raycast.com
-TODAY: 2026-10-15
+TODAY: 2026-12-26
 
 You list public pages and posts Desearch returned that mention BRAND, written by others.
 

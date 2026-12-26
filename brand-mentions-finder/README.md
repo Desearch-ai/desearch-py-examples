@@ -42,7 +42,7 @@ WHAT IT IS: the Mac launcher app
 BRAND TERMS: Raycast OR "raycast app"
 OWN ACCOUNT: raycast
 OWN DOMAINS: raycast.com
-TODAY: 2026-10-15
+TODAY: 2026-12-26
 
 You list public pages and posts Desearch returned that mention BRAND, written by others.
 
@@ -112,11 +112,10 @@ Base URL `https://api.desearch.ai`. The script sends the key in the `Authorizati
 2. `GET /twitter` with `query=(Raycast OR "raycast app") -from:raycast`, `sort=Latest`, `min_likes`, `count`, and `start_date` / `end_date` as `YYYY-MM-DD`. The OR group stays in parentheses.
 3. After the results come back, the script drops links on the brand's own domains (the host equals the domain, or is a subdomain), posts from the brand's own account, duplicate links, rows that do not contain a brand term, and rows that contain `other_meaning_words` without a product word. Nothing on the request asks the API to drop domains.
 
-## Sample output (2026-10-15, brand: Raycast)
+## Sample output (2026-12-26, brand: Raycast)
 
-- The sample comes from an earlier version of the prompt. Its step 1 called a tool the hosted server no longer lists; step 1 now calls `search-api` for web pages only, and X posts come from `x-search`.
-- Web and X from that earlier step 1, plus 20 X posts from `x-search`, last 30 days.
-- 6 of 10 web pages in that run were on the brand's own site and were left out by hand.
-- 1 post in 30 was about something else (a game, with no Raycast in the text).
+- From the saved prompt on `https://mcp.desearch.ai/mcp/full`: 20 web pages from `search-api` and 18 X posts from `x-search`, last 30 days.
+- No web page was on the brand's own site and no post came from the brand's own account.
+- All 38 were about the Mac launcher app, so nothing was left out.
 
 See [sample-output.md](sample-output.md). Each run writes `output/mentions.md` and `output/mentions.csv`.

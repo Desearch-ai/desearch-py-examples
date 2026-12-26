@@ -2,40 +2,40 @@
 
 Made by [Desearch](https://desearch.ai).
 
-Public pages and posts Desearch returned for Raycast (the Mac launcher app), 2026-09-15 to 2026-10-15, checked 2026-10-15. We are not connected with Raycast. Own domain left out: raycast.com. Authors of X posts are shown as a user. Personal post links are left out of this public sample.
+Public pages and posts Desearch returned for Raycast (the Mac launcher app), 2026-11-26 to 2026-12-26, checked 2026-12-26 with the saved prompt (`search-api` and `x-search` on `https://mcp.desearch.ai/mcp/full`). We are not connected with Raycast. Own domain left out: raycast.com. Authors of X posts are shown as a user. Personal post links are left out of this public sample.
 
-The sample comes from an earlier version of the prompt. Its step 1 called a tool the hosted server no longer lists; step 1 now calls `search-api` for web pages only, and X posts come from `x-search`.
+Public pages and posts Desearch returned for Raycast on 2026-12-26: 20 web, 18 X, 38 kept.
 
-## Web pages (from ai-search)
+## Web pages (from search-api, a selection)
 
-| Where | Snippet (title) | Tone |
-|---|---|---|
-| pickuma.com | "Raycast Review: The macOS Launcher Developers Keep" | positive |
-| dev.to | "Raycast in 2026: The Mac Launcher That Replaced 4 Apps in My Dev Workflow" | positive |
-| producthunt.com | "Raycast Reviews (2026)" | neutral |
-| toolnerdy.com | "Raycast Review 2026: Is the Mac's Favourite Launcher Finally Ready for..." | neutral |
-| blog.omerh.me | "Raycast for Mac Review (2026), An Honest Look" | neutral |
-| devtoolsreviewed.com | "Raycast Review 2026: The Honest Truth About the Best Mac Launcher" | neutral |
-| alltech.medium.com | "Raycast: Still Worth It After Two Years and a Hundred Extensions" | positive |
-| hawkdive.com | "Raycast App Review 2026: Is It Still the Best Launcher for Mac?" | neutral |
-| aiopicks.com | "Raycast Review 2026: The AI-Powered Mac Launcher That Replaces Spotlight" | positive |
-| dockshare.io | "Raycast Review 2026: A Powerful Spotlight Replacement" | positive |
+| Where | Snippet (title) | Tone | Date |
+|---|---|---|---|
+| johnnydecimal.com | "Raycast (E01): An introduction to my most-used app" | positive | 12-12 |
+| efficient.app | "Raycast Review 2027: Pros, Cons, Pricing & Verdict" | neutral | 12-01 |
+| 9to5mac.com | "Raycast can now automate tasks across websites and your Mac" | neutral | 12-07 |
+| ustechautomations.com | "Raycast Widgets Explained: What It Changes for Small Teams" | neutral | 12-12 |
+| macstories.net | "RemCTL 2.8 Brings a Raycast Extension for Fast, Keyboard-Driven Reminders Access" | neutral | 12-03 |
+| macstories.net | "MacStories' Top Black Friday App Picks" | neutral | 11-27 |
+| makeuseof.com | "An open-source Mac app is taking on an entire category of paid software" | neutral | 12-08 |
+| tldr.tech | "Introducing Raycast Agents" | neutral | 12-17 |
+| 9to5mac.com | "Raycast Archives" | neutral | 12-18 |
+| saashub.com | "Raycast Alternatives & Competitors" | neutral | 12-15 |
 
-## X posts (from ai-search and x-search, a selection)
+## X posts (from x-search, a selection)
 
 | Date | Snippet | Tone | Author |
 |---|---|---|---|
-| 10-15 | asked Raycast to find what was using memory | positive | a user |
-| 10-11 | a new file search extension for Raycast is live | positive | a user |
-| 10-11 | an extension now supports Raycast AI | positive | a user |
-| 10-03 | Raycast on a list of Mac apps they can't live without (Thai) | positive | a user |
-| 10-02 | a podcast conversation about Raycast, shortcuts and notes | neutral | a user |
-| 10-01 | not a fan of an update that removed a feature | negative | a user |
-| 09-21 | a keyboard maker asks owners of its Raycast edition to share photos | neutral | a user |
-| 09-20 | a new native launcher compared with Raycast on memory use | negative | a user |
-| 09-15 | "I'm uninstalling Raycast" after years of heavy use | negative | a user |
-| 09-15 | worth paying for Raycast if you pay for AI tools | positive | a user |
+| 12-23 | asks what is wrong with free Raycast | positive | a user |
+| 12-12 | a big fan of the Raycast keyboard with built in voice | positive | a user |
+| 12-10 | "widgets just dropped in Raycast, and they look so good" | positive | a user |
+| 12-10 | a game running inside a Raycast widget | neutral | a user |
+| 12-07 | shares an article: Raycast can now automate tasks across websites and your Mac | neutral | a user |
+| 12-05 | asks what people use on macOS instead of Raycast now | negative | a user |
+| 12-05 | never got the Raycast hype, still uses another launcher | negative | a user |
+| 12-02 | the Raycast calculator "keeps getting better" | positive | a user |
+| 11-30 | a terminal and Raycast are all they install on a new machine | positive | a user |
+| 11-27 | thinking about uninstalling Raycast, does not want ads in an app launcher | negative | a user |
 
-**Left out:** 1 post about a game (no Raycast in the text). Pages on raycast.com.
+**Left out:** nothing. No web page was on raycast.com, no post came from the brand's own account, no link came back twice, and every item was about the Mac launcher app. One kept post was written by someone on the product team ("we added Widgets"); the prompt drops only the brand's own account, so it stays.
 
 **Tone of the 10 X posts above:** 5 positive, 2 neutral, 3 negative. Read each row yourself before you act on it.
