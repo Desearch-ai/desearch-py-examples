@@ -1,6 +1,6 @@
 # Saved prompt: Who's Asking For It (social listening on X)
 
-Paste this into Claude (or Cursor chat) after the Desearch MCP server is connected. Edit the three lines in the brackets first.
+Paste this into your MCP client after the hosted Desearch MCP server is connected at `https://mcp.desearch.ai/mcp/social`. Edit the three lines in the brackets first.
 
 ```
 You are my social listening assistant. Use only the Desearch tools to search; do not answer from memory.
@@ -17,8 +17,8 @@ How to search:
    b. ("alternative to" OR "switching from" OR "moving my newsletter") newsletter
    c. ("recommend" OR "looking for" OR "suggestions") ("newsletter platform" OR "newsletter tool")
    Swap in my own words from above.
-2. Call ai-search once with tools ["reddit"], result_type "ONLY_LINKS", and start_date / end_date set to my window, with a prompt like "people discussing [newsletter platforms], questions and opinions".
-3. Check dates yourself. Drop any X post whose created_at is outside my window. Reddit results usually come back without a date: do not guess one. Put them in a separate list called "Reddit, date not confirmed".
+2. Call the reddit tool once with action "search", sort "new" and timeframe "month", with a query like "[newsletter platform]".
+3. Check dates yourself. Drop any X post whose date or Reddit post whose createdAt is outside my window. Put the Reddit posts in a separate list called "Reddit".
 4. Remove duplicates (same URL or same author saying the same thing). Drop posts that have nothing to do with my topic.
 5. Read each post in full and put it in one group:
    - Asks: the person asks a question or asks for help or suggestions.
@@ -30,7 +30,7 @@ Output:
 A. One table per group, newest post first, with columns:
    Date posted | Who | What they said (one short line, paraphrased) | Link
    Skip a group if it has no posts and say so in one line.
-B. "Reddit, date not confirmed": title and link only, max 10.
+B. "Reddit": date, title and link, max 10.
 C. Three short lines on what people seem to care about most in this window, based only on the posts above.
 D. One line saying how many results each tool call returned and how many you kept.
 

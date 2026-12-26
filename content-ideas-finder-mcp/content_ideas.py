@@ -2,8 +2,8 @@
 
 Made by Desearch, https://desearch.ai
 
-Searches Reddit (and Hacker News for tech niches) with the MCP `ai-search` tool and
-X with the MCP `x-search` tool, pulls out the questions people ask, and prints a
+Searches Reddit with the MCP `reddit` tool, Hacker News (for tech niches) with the
+MCP `search-api` tool and X with the MCP `x-search` tool, pulls out the questions people ask, and prints a
 content plan: one row per question with a suggested format and the source link.
 """
 import argparse
@@ -15,7 +15,7 @@ import os
 import re
 import sys
 
-MCP_URL = "https://mcp.desearch.ai/mcp"
+MCP_URL = "https://mcp.desearch.ai/mcp/full"  # lists reddit, search-api and x-search
 DEFAULT_KEY_FILE = os.path.expanduser("~/.desearch-api-key")
 QUESTION_WORDS = ("how", "what", "why", "when", "where", "which", "who", "should",
                   "can", "is", "are", "do", "does", "any", "anyone", "has", "have", "will")
@@ -42,18 +42,21 @@ def clean_niche(niche):
     return " ".join(niche.split())
 
 
-def build_ai_args(niche, source):
-    """ai-search arguments for one source (reddit or hackernews). No domain filters."""
-    if source not in ("reddit", "hackernews"):
-        raise ValueError("source must be reddit or hackernews")
-    return {"prompt": f"questions beginners ask about {clean_niche(niche)}",
-            "tools": [source], "result_type": "LINKS_WITH_FINAL_SUMMARY"}
+def build_reddit_args(niche):
+    """reddit tool arguments: a Reddit search for the niche, most relevant posts of the past year."""
+    return {"action": "search", "query": clean_niche(niche), "sort": "relevance", "timeframe": "year"}
+
+
+def build_hn_args(niche):
+    """search-api arguments: Hacker News pages only."""
+    return {"query": f"questions beginners ask about {clean_niche(niche)}",
+            "include_domains": ["news.ycombinator.com"], "count": 10}
 
 
 def build_x_args(niche, count=20):
     """x-search arguments. OR terms stay inside parentheses."""
     q = f'({clean_niche(niche)}) ("how do i" OR "how do you" OR "any tips") lang:en -is:retweet'
-    return {"query": q, "count": max(1, min(int(count), 100))}
+    return {"query": q, "count": max(1, min(int(count), 100)), "compact": False}
 
 
 def parse_content(content):
@@ -68,26 +71,34 @@ def parse_content(content):
     return {}
 
 
-def ai_items(data, source):
-    """Collect link rows from an ai-search response, under whatever key the API used."""
+def result_rows(data):
+    results = data.get("results") if isinstance(data, dict) else None
+    return [r for r in results or [] if isinstance(r, dict)]
+
+
+def reddit_items(data):
+    """Rows from a reddit tool search: post title, post text, link and date."""
     rows, seen = [], set()
-    if not isinstance(data, dict):
-        return rows
-    for key, val in data.items():
-        if isinstance(val, dict):
-            val = val.get("organic_results") or val.get("results") or []
-        if not isinstance(val, list):
+    for r in result_rows(data):
+        link = r.get("url") or ""
+        if "reddit.com/" not in link or link in seen:
             continue
-        for r in val:
-            if not isinstance(r, dict):
-                continue
-            link = r.get("link") or r.get("url")
-            if not link or link in seen:
-                continue
-            seen.add(link)
-            title = clean_title(r.get("title"), link)
-            rows.append({"source": source, "title": title, "text": r.get("snippet") or "",
-                         "link": link, "date": r.get("date") or r.get("created_at") or ""})
+        seen.add(link)
+        rows.append({"source": "reddit", "title": clean_title(r.get("title"), link), "text": r.get("text") or "",
+                     "link": link, "date": (r.get("createdAt") or "")[:10]})
+    return rows
+
+
+def hn_items(data):
+    """Rows from a search-api response, Hacker News pages only."""
+    rows, seen = [], set()
+    for r in result_rows(data):
+        link = r.get("url") or ""
+        if "news.ycombinator.com/" not in link or link in seen:
+            continue
+        seen.add(link)
+        rows.append({"source": "hackernews", "title": clean_title(r.get("title"), link),
+                     "text": " ".join(r.get("highlights") or []), "link": link, "date": r.get("published_date") or ""})
     return rows
 
 
@@ -218,6 +229,20 @@ def plan_table(questions):
                      f"{q['link']} | {q['date'] or 'not shown'} |")
     return "\n".join(lines)
 
+async def call_checked(s, tool, args):
+    """Call one tool. Retry once when the server asks to retry (X Search at capacity); exit on any other error."""
+    for attempt in (1, 2):
+        res = await s.call_tool(tool, args, read_timeout_seconds=180)
+        if not getattr(res, "is_error", False):
+            return res
+        text = " ".join(getattr(c, "text", "") or "" for c in res.content)
+        wait = re.search(r"Retry after (\d+) seconds?", text)
+        if attempt == 1 and wait:
+            await asyncio.sleep(min(int(wait.group(1)), 30))
+            continue
+        sys.exit(f"{tool} tool error: {text[:300]}")
+
+
 
 async def call_tools(calls, key):
     """Run [(tool, args), ...] in one MCP session; return parsed results."""
@@ -231,7 +256,7 @@ async def call_tools(calls, key):
         async with ClientSession(streams[0], streams[1]) as s:
             await s.initialize()
             for tool, args in calls:
-                res = await s.call_tool(tool, args, read_timeout_seconds=180)
+                res = await call_checked(s, tool, args)
                 out.append(parse_content([c.model_dump() for c in res.content]))
     return out
 
@@ -259,9 +284,9 @@ def main(argv=None):
             key = read_key(a.key_file)
         except (OSError, ValueError) as e:
             sys.exit(f"Put your Desearch API key (console.desearch.ai) in {a.key_file}: {e}")
-        calls = [("ai-search", build_ai_args(a.niche, "reddit"))]
+        calls = [("reddit", build_reddit_args(a.niche))]
         if not a.no_hackernews:
-            calls.append(("ai-search", build_ai_args(a.niche, "hackernews")))
+            calls.append(("search-api", build_hn_args(a.niche)))
         if not a.no_x:
             calls.append(("x-search", build_x_args(a.niche, a.count)))
         results = asyncio.run(call_tools(calls, key))
@@ -270,12 +295,12 @@ def main(argv=None):
             json.dump([{"tool": t, "args": g, "response": r} for (t, g), r in zip(calls, results)],
                       f, indent=2, ensure_ascii=False)
 
-    items, cost = [], 0.0
+    items = []
     for (tool, args), data in zip(calls, results):
-        if tool == "ai-search":
-            items += ai_items(data, args["tools"][0])
-            if isinstance(data, dict) and isinstance(data.get("cost_usd"), (int, float)):
-                cost += data["cost_usd"]
+        if tool == "reddit":
+            items += reddit_items(data)
+        elif tool == "search-api":
+            items += hn_items(data)
         else:
             items += x_items(data)
     questions = find_questions(items, a.limit, a.niche)
@@ -285,7 +310,6 @@ def main(argv=None):
         print(f"Fewer than {a.limit} questions came back. Try a broader niche, or ask your assistant with the saved prompt.")
     print()
     print(plan_table(questions))
-    print(f"\nai-search cost: ${cost:.4f}")
 
 
 if __name__ == "__main__":

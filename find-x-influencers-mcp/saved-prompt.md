@@ -2,7 +2,7 @@
 
 Made by Desearch, https://desearch.ai
 
-Works in any MCP client connected to the hosted Desearch MCP server (`https://mcp.desearch.ai/mcp`, with your Desearch API key in the `Authorization` header). Setup: https://www.desearch.ai/docs/guide/sdk/mcp
+Works in any MCP client connected to the hosted Desearch MCP server (`https://mcp.desearch.ai/mcp/social`, with your Desearch API key in the `Authorization` header). Setup: https://www.desearch.ai/docs/guide/sdk/mcp
 
 Replace `<topic words>` (wrap OR terms in parentheses) and paste:
 

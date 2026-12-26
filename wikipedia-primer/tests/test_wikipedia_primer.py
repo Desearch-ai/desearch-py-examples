@@ -9,12 +9,25 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import wikipedia_primer as wp  # noqa: E402
 
 FIX = json.load(open(os.path.join(os.path.dirname(__file__), "fixture.json"), encoding="utf-8"))
+WIKI = wp.from_search_api(FIX["wiki"])
 
 
-def test_build_args_uses_wikipedia_short_id():
+def test_build_args_english_wikipedia_with_summary():
     assert wp.build_args(" carbon credits ") == {
-        "prompt": "carbon credits: what it is, how it works, key facts, criticism, and related topics",
-        "tools": ["wikipedia"], "result_type": "LINKS_WITH_FINAL_SUMMARY"}
+        "query": "carbon credits", "include_domains": ["en.wikipedia.org"], "summary": True, "count": 10}
+
+
+def test_from_search_api_links_citations():
+    data = {"summary": {"text": "Credits are traded. [1][2] Unknown [9].",
+                        "citations": [{"index": 1, "url": "https://en.wikipedia.org/wiki/A", "title": "A"},
+                                      {"index": 2, "url": "https://en.wikipedia.org/wiki/B", "title": "B"}]},
+            "results": [{"url": "https://en.wikipedia.org/wiki/A", "title": "A", "published_date": "2005-07-27",
+                         "highlights": ["one", "two"]}]}
+    w = wp.from_search_api(data)
+    assert w["completion"] == "Credits are traded. [1](https://en.wikipedia.org/wiki/A)[2](https://en.wikipedia.org/wiki/B) Unknown ."
+    assert w["search"] == [{"title": "A", "link": "https://en.wikipedia.org/wiki/A", "snippet": "one two",
+                            "published_date": "2005-07-27"}]
+    assert wp.from_search_api(None) is None
 
 
 def test_args_never_send_exclude_domains():
@@ -27,14 +40,14 @@ def test_build_args_rejects_empty():
 
 
 def test_clean_pages_drops_talk_and_marks_language():
-    pages = wp.clean_pages(FIX["wiki"]["search"])
+    pages = wp.clean_pages(WIKI["search"])
     titles = [p["title"] for p in pages]
     assert not any(t.startswith("Talk:") for t in titles)
     assert pages[-1]["note"] == "fr Wikipedia"
 
 
 def test_link_citations_drops_numbers():
-    t = wp.link_citations(FIX["wiki"]["completion"])
+    t = wp.link_citations(WIKI["completion"])
     assert "[1]" not in t and "[15]" not in t and "(https://en.wikipedia.org/wiki/Carbon_offsets_and_credits)" in t
 
 
@@ -52,7 +65,7 @@ def test_pick_web_skips_social():
 
 
 def test_format_primer_sections():
-    out = wp.format_primer("Carbon credits", FIX["wiki"], FIX["web"])
+    out = wp.format_primer("Carbon credits", WIKI, FIX["web"])
     assert out.startswith("## Carbon credits: a primer") and "### Wikipedia pages" in out and "### Web cross-check" in out
     assert "\u2014" not in out
 

@@ -13,7 +13,7 @@ import os
 import re
 import sys
 
-MCP_URL = "https://mcp.desearch.ai/mcp"
+MCP_URL = "https://mcp.desearch.ai/mcp/social"
 DEFAULT_KEY_FILE = os.path.expanduser("~/.desearch-api-key")
 
 DEFAULT_GROUPS = [
@@ -53,7 +53,7 @@ def build_args(group, start, end, count=50):
     q = group.strip()
     if "-filter:retweets" not in q:
         q += " -filter:retweets"
-    return {"query": q, "count": int(count), "start_date": start, "end_date": end, "lang": "en"}
+    return {"query": q, "count": int(count), "start_date": start, "end_date": end, "lang": "en", "compact": False}
 
 
 def parse_posts(content):
@@ -116,6 +116,20 @@ def format_table(rows, hide_handles=False):
         lines.append(f"{i} | {r['intent']} | {r['date']} | {who} | {said} | {link}")
     return "\n".join(lines)
 
+async def call_checked(s, tool, args):
+    """Call one tool. Retry once when the server asks to retry (X Search at capacity); exit on any other error."""
+    for attempt in (1, 2):
+        res = await s.call_tool(tool, args, read_timeout_seconds=180)
+        if not getattr(res, "is_error", False):
+            return res
+        text = " ".join(getattr(c, "text", "") or "" for c in res.content)
+        wait = re.search(r"Retry after (\d+) seconds?", text)
+        if attempt == 1 and wait:
+            await asyncio.sleep(min(int(wait.group(1)), 30))
+            continue
+        sys.exit(f"{tool} tool error: {text[:300]}")
+
+
 
 async def search_all(arg_list, key):
     from mcp import ClientSession
@@ -128,7 +142,7 @@ async def search_all(arg_list, key):
         async with ClientSession(streams[0], streams[1]) as s:
             await s.initialize()
             for args in arg_list:
-                res = await s.call_tool("x-search", args, read_timeout_seconds=180)
+                res = await call_checked(s, "x-search", args)
                 out.append(parse_posts([c.model_dump() for c in res.content]))
     return out
 

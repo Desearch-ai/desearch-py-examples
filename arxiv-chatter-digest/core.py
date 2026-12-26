@@ -3,11 +3,27 @@ import csv, datetime as dt, difflib, io, json, re, xml.etree.ElementTree as ET
 
 # Public rates (desearch.ai/pricing, "Reference rates as of 7 May 2026", checked 2026-10-12).
 # X Search is billed by posts returned, 10-post minimum, never above the count requested.
-RATES = {"ai-search": 0.0004, "extract": 0.0005, "x-search": 0.00015}  # per item / page / post
+RATES = {"extract": 0.0005, "x-search": 0.00015}  # per page / post
 X_MIN_POSTS = 10
 
 ID_RE = re.compile(r"(?:arxiv\.org|ar5iv(?:\.labs)?\.arxiv\.org)/(?:abs|html|pdf)/(\d{4}\.\d{4,5})(v\d+)?", re.I)
 ATOM = {"a": "http://www.w3.org/2005/Atom"}
+
+
+def search_args(prompt, window, count=10):
+    """search-api arguments for one wording: arxiv.org pages only, inside the paper window, links and titles only."""
+    return {"query": prompt, "include_domains": ["arxiv.org"], "count": count, "highlights": False,
+            "start_date": window[0], "end_date": window[1]}
+
+
+def first_json(texts):
+    """The first text block that parses as JSON (the MCP server adds a plain cost line after it), else the joined text."""
+    for t in texts:
+        try:
+            return json.loads(t)
+        except ValueError:
+            continue
+    return "\n".join(texts)
 
 
 def arxiv_id(link):
@@ -146,6 +162,17 @@ def page_text(data):
     return ""
 
 
+def retry_after(text):
+    """Seconds to wait when the server says to retry (X Search at capacity), else None."""
+    m = re.search(r"Retry after (\d+) seconds?", text or "")
+    return int(m.group(1)) if m else None
+
+
+def x_count(p):
+    """X post count for the CSV and digest; a failed X search is unknown, not 0."""
+    return "X search failed" if p.get("x_error") else p["mention_count"]
+
+
 def rank(papers):
     """Most X posts first, then most likes on those posts, then newest."""
     return sorted(papers, key=lambda p: (-p["mention_count"], -sum(x["likes"] for x in p["posts"]),
@@ -159,7 +186,7 @@ def papers_csv(papers, fetched_at):
                 "x_posts_out_of_window", "sample_post_urls", "extract_status", "fetched_at"])
     for i, p in enumerate(papers, 1):
         w.writerow([i, p["arxiv_id"], p["title"], p["abs_url"], p["published"], p["in_window"], p["title_match"],
-                    p["mention_count"], p["out_of_window_posts"], " ".join(x["url"] for x in p["posts"][:3]),
+                    x_count(p), p["out_of_window_posts"], " ".join(x["url"] for x in p["posts"][:3]),
                     p["extract_status"], fetched_at])
     return buf.getvalue()
 
@@ -172,12 +199,13 @@ def digest_md(topic, papers, window, fetched_at, top=10, min_top=5):
     lines = [f"# Arxiv Chatter Digest: {topic}", "",
              f"Papers Desearch returned and public X posts that named them. Paper window {window[0]} to {window[1]} (arXiv first-version date), "
              f"X posts from each paper's date. Fetched {fetched_at}.", "",
-             f"{len(papers)} papers checked, {len(talked)} with at least one X post naming them.", ""]
+             f"{len(papers)} papers checked, {len(talked)} with at least one X post naming them"
+             + (f", X search failed for {failed}." if (failed := sum(1 for p in papers if p.get("x_error"))) else "."), ""]
     for i, p in enumerate(shown, 1):
         authors = ", ".join(p["authors"][:3]) + (" et al." if len(p["authors"]) > 3 else "")
         lines += [f"## {i}. {clean(p['title'])}", "",
                   f"{p['abs_url']} . {p['published']} . {authors}", "",
-                  f"**X posts naming it:** {p['mention_count']}", ""]
+                  f"**X posts naming it:** {x_count(p)}", ""]
         if p["abstract"]:
             a = p["abstract"]
             lines += ["> " + (a if len(a) <= 400 else a[:400].rsplit(" ", 1)[0] + "..."), ""]

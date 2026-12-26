@@ -21,15 +21,18 @@ def api_key():
 
 
 def parse_result(res):
-    """MCP tool result -> Python data. Text content is JSON in most tools; extract returns a JSON string."""
+    """MCP tool result -> Python data. The first text item is the tool output (JSON in most tools, a JSON string
+    from extract); the server can add a second text item with the cost of the call, which is skipped here."""
     texts = [c.text for c in (getattr(res, "content", None) or []) if getattr(c, "type", "") == "text"]
+    texts = [t for t in texts if not t.startswith("Cost of this call:")]
     if not texts:
         return None
-    raw = "\n".join(texts)
-    try:
-        return json.loads(raw)
-    except ValueError:
-        return raw
+    for t in texts:
+        try:
+            return json.loads(t)
+        except ValueError:
+            pass
+    return "\n".join(texts)
 
 
 def is_error(res):
@@ -47,7 +50,7 @@ def count_items(data):
     if isinstance(data, list):
         return len(data)
     if isinstance(data, dict):
-        for k in ("search_results", "data", "search", "tweets"):
+        for k in ("results", "search_results", "data", "search", "tweets"):
             if isinstance(data.get(k), list):
                 return len(data[k])
     if isinstance(data, str):
@@ -69,7 +72,7 @@ def cost_fields(tool, data, meta=None):
 
 
 def link_results(data):
-    items = (data.get("search_results") or data.get("data") or []) if isinstance(data, dict) else []
+    items = (data.get("results") or data.get("search_results") or data.get("data") or []) if isinstance(data, dict) else []
     return [{"title": i.get("title", ""), "link": i.get("link") or i.get("url"), "snippet": i.get("snippet", "")}
             for i in items if isinstance(i, dict) and (i.get("link") or i.get("url"))]
 

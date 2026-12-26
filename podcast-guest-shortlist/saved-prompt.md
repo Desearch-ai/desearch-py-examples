@@ -2,7 +2,7 @@
 
 Made by [Desearch](https://desearch.ai).
 
-Paste this into Claude or Cursor with the Desearch MCP server (`https://mcp.desearch.ai/mcp`) connected. Send your API key in the `Authorization` header as `Bearer <key>`. Fill in the lines at the top. Pick a niche, non-political topic.
+Paste this into Claude or Cursor with the Desearch MCP server (`https://mcp.desearch.ai/mcp/full`) connected. Send your API key in the `Authorization` header as `Bearer <key>`. Fill in the lines at the top. Pick a niche, non-political topic.
 
 ```text
 TOPIC TERMS: sourdough OR levain OR "bread baking"

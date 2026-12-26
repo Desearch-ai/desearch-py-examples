@@ -1,6 +1,6 @@
 """Arxiv Chatter Digest (Made by Desearch, https://desearch.ai).
 
-topic -> Desearch MCP ai-search (tools ["arxiv"] only) -> arXiv ids -> public arXiv API check (id, title, date)
+topic -> Desearch MCP search-api (arxiv.org only) -> arXiv ids -> public arXiv API check (id, title, date)
 -> Extract abs page (js false, one retry) -> X search per paper with a parenthesised OR -> papers.csv + digest.md.
 """
 import argparse, asyncio, datetime as dt, json, os, pathlib, sys, time, urllib.error, urllib.request
@@ -9,7 +9,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 import core
 
-MCP_URL = os.environ.get("DESEARCH_MCP_URL", "https://mcp.desearch.ai/mcp")
+MCP_URL = os.environ.get("DESEARCH_MCP_URL", "https://mcp.desearch.ai/mcp/full")
 ARXIV_API = "https://export.arxiv.org/api/query"
 # Different wordings of one ask. The month and year words and the arXiv id prefix (YYMM) pull in newer papers;
 # the date window sent with the call did not narrow results in our runs (see report.md).
@@ -48,15 +48,15 @@ class Client:
                 err, body, res = True, {"exception": repr(e)}, None
             lat = round(time.perf_counter() - t0, 2)
         texts = [c.get("text", "") for c in body.get("content", []) or [] if c.get("type") == "text"]
+        data = core.first_json(texts)
         raw = "\n".join(texts)
-        try:
-            data = json.loads(raw)
-        except ValueError:
-            data = raw
-        cost = data.get("cost_usd") if isinstance(data, dict) else None
+        meta = body.get("meta") or body.get("_meta") or {}  # the server also reports cost here for every tool
+        cost = data.get("cost_usd") if isinstance(data, dict) and data.get("cost_usd") is not None else meta.get("cost_usd")
         rec = {"ts": ts, "n": len(self.calls) + 1, "tag": tag, "tool": tool, "args": args, "latency_s": lat, "is_error": err,
-               "items": len(data) if isinstance(data, list) else len(data.get("search", [])) if isinstance(data, dict) else int(bool(raw.strip())),
+               "items": len(data) if isinstance(data, list) else len(data.get("results", [])) if isinstance(data, dict) else int(bool(raw.strip())),
                "cost_usd": cost, "usage_count": data.get("usage_count") if isinstance(data, dict) else None}
+        if err:
+            rec["retry_after"] = core.retry_after(raw)
         if tool == "x-search" and not err and cost is None:
             rec["cost_calculated_usd"] = core.x_cost_calculated(rec["items"], args.get("count", 20))
         self.calls.append(rec)
@@ -100,12 +100,10 @@ async def run(a):
             async with ClientSession(r, w) as s:
                 await s.initialize()
                 c = Client(s, out, key)
-                # 1. arXiv papers through ai-search, arxiv only (never mixed with web or wikipedia)
-                found = await asyncio.gather(*[c.call("ai-search", {
-                    "prompt": p, "tools": ["arxiv"], "result_type": "ONLY_LINKS",
-                    "start_date": f"{window[0]}T00:00:00Z", "end_date": f"{window[1]}T23:59:59Z"}, f"arxiv-{i}")
-                    for i, p in enumerate(prompts, 1)])
-                results = [(p, (d or {}).get("search", []) if isinstance(d, dict) else []) for p, (d, _) in zip(prompts, found)]
+                # 1. arXiv papers through search-api, arxiv.org pages only
+                found = await asyncio.gather(*[c.call("search-api", core.search_args(p, window), f"arxiv-{i}")
+                                               for i, p in enumerate(prompts, 1)])
+                results = [(p, (d or {}).get("results", []) if isinstance(d, dict) else []) for p, (d, _) in zip(prompts, found)]
                 cands, skipped = core.collect_papers(results)
                 # 2. check ids and titles against the public arXiv API (free, not Desearch)
                 meta = {}
@@ -137,12 +135,20 @@ async def run(a):
                             return
                     p["abstract"] = ""
 
+                x_one = asyncio.Semaphore(1)
+
                 # 4. X posts that name the paper: ("<id>" OR "<short title>") from the paper's date
                 async def xsearch(p):
                     xs = max(p["published"] or window[0], window[0]) if not a.include_older else (p["published"] or window[0])
                     q = core.x_query(p["arxiv_id"], p["title"])
-                    d, rec = await c.call("x-search", {"query": q, "count": a.posts, "start_date": xs,
-                                                       "end_date": (today + dt.timedelta(days=1)).isoformat()}, f"x-{p['arxiv_id']}")
+                    xargs = {"query": q, "count": a.posts, "compact": False, "start_date": xs,
+                             "end_date": (today + dt.timedelta(days=1)).isoformat()}
+                    async with x_one:  # one X search at a time; X Search answers "at capacity" to parallel calls
+                        for attempt in (1, 2, 3):  # when it is busy anyway, the server says how long to wait
+                            d, rec = await c.call("x-search", xargs, f"x-{p['arxiv_id']}" + (f"-try{attempt}" if attempt > 1 else ""))
+                            if not rec["is_error"] or rec.get("retry_after") is None:
+                                break
+                            await asyncio.sleep(min(rec["retry_after"], 30) + attempt)
                     posts = core.x_posts(d, xs)
                     p.update(x_query=q, x_start=xs, x_error=rec["is_error"], posts=posts, mention_count=len(posts),
                              out_of_window_posts=sum(1 for x in posts if x["in_window"] is False))
@@ -161,7 +167,8 @@ async def run(a):
     calc = sum(x.get("cost_calculated_usd") or 0 for x in c.calls)
     summary = {"out": str(out), "calls": len(c.calls), "candidates": len(papers), "resolving": sum(p["resolves"] for p in papers),
                "in_window": sum(p["in_window"] for p in papers), "chosen": len(chosen),
-               "zero_mention": sum(p["mention_count"] == 0 for p in chosen), "cost_reported_usd": round(reported, 6),
+               "zero_mention": sum(p["mention_count"] == 0 and not p["x_error"] for p in chosen),
+               "x_search_failed": sum(bool(p["x_error"]) for p in chosen), "cost_reported_usd": round(reported, 6),
                "x_cost_calculated_usd": round(calc, 6)}
     print(json.dumps(summary, indent=1))
     return summary
@@ -185,7 +192,7 @@ def main(argv=None):
     p.add_argument("--days", type=int, default=30, help="paper window: arXiv first-version date within the last N days")
     p.add_argument("--max-papers", type=int, default=15)
     p.add_argument("--posts", type=int, default=20, help="X posts per paper (count)")
-    p.add_argument("--prompts", type=int, default=8, choices=range(1, len(PROMPTS) + 1), metavar="1-8", help="ai-search arxiv calls (different wordings)")
+    p.add_argument("--prompts", type=int, default=8, choices=range(1, len(PROMPTS) + 1), metavar="1-8", help="search-api calls on arxiv.org (different wordings)")
     p.add_argument("--top", type=int, default=10, help="papers in the digest")
     p.add_argument("--include-older", action="store_true", help="also keep papers older than the window")
     p.add_argument("--out", default="runs")

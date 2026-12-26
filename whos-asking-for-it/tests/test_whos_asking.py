@@ -2,6 +2,7 @@ import hashlib
 import json
 import os
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -14,7 +15,7 @@ FIX = json.load(open(os.path.join(os.path.dirname(__file__), "fixture_posts.json
 def test_build_args_keeps_or_in_parentheses_and_adds_no_retweets():
     a = wa.build_args('("alternative to" OR "switching from") newsletter', "2026-09-03", "2026-10-03", 30)
     assert a == {"query": '("alternative to" OR "switching from") newsletter -filter:retweets',
-                 "count": 30, "start_date": "2026-09-03", "end_date": "2026-10-03", "lang": "en"}
+                 "count": 30, "start_date": "2026-09-03", "end_date": "2026-10-03", "lang": "en", "compact": False}
 
 
 def test_default_groups_wrap_or_terms():
@@ -75,3 +76,28 @@ def test_main_exits_without_key_file(tmp_path):
 @pytest.mark.skipif(not os.path.exists("/home/box/.keti/desearch-api-key"), reason="builder box only")
 def test_builder_key_fingerprint():
     assert wa.key_fingerprint(wa.read_key("/home/box/.keti/desearch-api-key")) == "560b"
+
+
+class _FakeSession:
+    def __init__(self, replies):
+        self.replies, self.calls = list(replies), 0
+
+    async def call_tool(self, tool, args, read_timeout_seconds=None):
+        self.calls += 1
+        err, text = self.replies.pop(0)
+        return SimpleNamespace(is_error=err, content=[SimpleNamespace(text=text)])
+
+
+def test_call_checked_retries_once_when_server_asks(monkeypatch):
+    async def no_sleep(_):
+        return None
+    monkeypatch.setattr(wa.asyncio, "sleep", no_sleep)
+    s = _FakeSession([(True, "X Search error: HTTP 429: at capacity. Retry after 1 second."), (False, "[]")])
+    res = wa.asyncio.run(wa.call_checked(s, "x-search", {}))
+    assert res.is_error is False and s.calls == 2
+
+
+def test_call_checked_exits_on_tool_error():
+    s = _FakeSession([(True, "MCP error -32602: Tool x not found")])
+    with pytest.raises(SystemExit):
+        wa.asyncio.run(wa.call_checked(s, "x-search", {}))

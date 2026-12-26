@@ -1,16 +1,16 @@
 rank,arxiv_id,title,abs_url,published,in_window,title_match,x_mention_count,x_posts_out_of_window,sample_post_urls,extract_status,fetched_at
-1,2609.31466,Scaffold: Support Graph Theory Based Sparsification for Graph Neural Networks,https://arxiv.org/abs/2609.31466,2026-09-25,True,1.0,1,0,https://x.com/i/status/2105664332759499156,ok_try1,2026-10-12T09:38+04:00
-2,2609.35620,Attention Graphons: A Graph Limit Perspective on Graph Transformers,https://arxiv.org/abs/2609.35620,2026-09-28,True,1.0,1,0,https://x.com/i/status/2106527055689011609,ok_try1,2026-10-12T09:38+04:00
-3,2610.04033,Gated Graph Neural Networks for Learning Hidden Independent Cascade Dynamics,https://arxiv.org/abs/2610.04033,2026-10-02,True,1.0,1,0,https://x.com/i/status/2107352378806501707,ok_try1,2026-10-12T09:38+04:00
-4,2610.06054,A graph neural network for deep learning-based full event interpretation at FCC-ee,https://arxiv.org/abs/2610.06054,2026-10-05,True,1.0,1,0,https://x.com/i/status/2107432612461514995,ok_try1,2026-10-12T09:38+04:00
-5,2610.13724,Amortized Counterfactual Prediction with Graph Neural Networks,https://arxiv.org/abs/2610.13724,2026-10-09,True,1.0,0,0,,ok_try1,2026-10-12T09:38+04:00
-6,2610.13220,Multi-Modal Graph Neural Network-Inspired Vessel Identification and Tracking for UAV-Based Maritime Surveillance,https://arxiv.org/abs/2610.13220,2026-10-09,True,1.0,0,0,,ok_try1,2026-10-12T09:38+04:00
-7,2610.13418,VN-GraphGG: von Neumann--Mullins--based graph grain growth simulation,https://arxiv.org/abs/2610.13418,2026-10-09,True,1.0,0,0,,ok_try1,2026-10-12T09:38+04:00
-8,2610.13689,VQIL: Visible Quantum Interference Learning for Perturbation Response Ranking on Graphs,https://arxiv.org/abs/2610.13689,2026-10-09,True,0.994,0,0,,ok_try1,2026-10-12T09:38+04:00
-9,2610.12809,The Expressive Power of Random-Feature MPNNs Across Graph Sizes,https://arxiv.org/abs/2610.12809,2026-10-08,True,0.158,0,0,,ok_try1,2026-10-12T09:38+04:00
-10,2610.09297,Node-level Graph Neural Architecture Search Framework,https://arxiv.org/abs/2610.09297,2026-10-07,True,1.0,0,0,,ok_try1,2026-10-12T09:38+04:00
-11,2610.10423,GraphRectify: Graph-Based Transfer of Adversarial Example Detectors Across Neural Networks,https://arxiv.org/abs/2610.10423,2026-10-07,True,1.0,0,0,,ok_try1,2026-10-12T09:38+04:00
-12,2610.02439,A Generative Model of Complex Networks Using Graphons and Neural Inverse Operators,https://arxiv.org/abs/2610.02439,2026-10-01,True,1.0,0,0,,ok_try1,2026-10-12T09:38+04:00
-13,2609.34499,Scalable GNN-based Knowledge Graph Representation Learning with Efficient Message Passing,https://arxiv.org/abs/2609.34499,2026-09-28,True,1.0,0,0,,ok_try1,2026-10-12T09:38+04:00
-14,2609.32641,Extremely Fast and Compact Binary Graph Representations via Randomized Operator Sketching,https://arxiv.org/abs/2609.32641,2026-09-26,True,1.0,0,0,,ok_try1,2026-10-12T09:38+04:00
-15,2609.30079,Reachability-Based Formal Verification of Graph Neural Networks with Node and Edge Features,https://arxiv.org/abs/2609.30079,2026-09-24,True,1.0,0,0,,ok_try1,2026-10-12T09:38+04:00
+1,2612.18459,From Heuristics to Graph Neural Networks: A Systematic Experimental Benchmark of Modularity-Based Graph Clustering,https://arxiv.org/abs/2612.18459,2026-12-11,True,1.0,3,0,https://x.com/i/status/2132544193536881100 https://x.com/i/status/2132401276520665276 https://x.com/i/status/2132405687179231510,ok_try1,2026-12-26T05:48+04:00
+2,2612.25112,NeoGFM: A Prior-Fitted Graph Foundation Model for Node and Link Tasks,https://arxiv.org/abs/2612.25112,2026-12-15,True,1.0,2,0,https://x.com/i/status/2133227332366159994 https://x.com/i/status/2134343567321838029,ok_try1,2026-12-26T05:48+04:00
+3,2612.10330,Spectral Re-Basin for Aligning Neural Weights,https://arxiv.org/abs/2612.10330,2026-12-07,True,1.0,1,0,https://x.com/i/status/2129892370753986815,ok_try1,2026-12-26T05:48+04:00
+4,2612.16705,The Role of Edge Geometry in Graph Neural Networks,https://arxiv.org/abs/2612.16705,2026-12-10,True,1.0,1,0,https://x.com/i/status/2132306933994364996,ok_try1,2026-12-26T05:48+04:00
+5,2612.18457,On the Computational Complexity of Explaining Graph Neural Networks,https://arxiv.org/abs/2612.18457,2026-12-11,True,1.0,1,0,https://x.com/i/status/2133233185127284981,ok_try1,2026-12-26T05:48+04:00
+6,2612.33658,Deep Graph Coarsening: Learning to Contract Edges,https://arxiv.org/abs/2612.33658,2026-12-20,True,1.0,1,0,https://x.com/i/status/2136285013255602298,ok_try1,2026-12-26T05:48+04:00
+7,2612.41026,"Information-based Invariance, Equivariance, and Expressivity for Graph Neural Networks",https://arxiv.org/abs/2612.41026,2026-12-24,True,1.0,1,0,https://x.com/i/status/2136397898979971144,ok_try1,2026-12-26T05:48+04:00
+8,2612.38605,Magnetic structure prediction with E(3)-equivariant graph neural networks,https://arxiv.org/abs/2612.38605,2026-12-23,True,1.0,1,0,https://x.com/i/status/2136281372884943162,ok_try1,2026-12-26T05:48+04:00
+9,2612.35909,On the Robustness of Geometric Graph Neural Networks to Manifold Perturbations,https://arxiv.org/abs/2612.35909,2026-12-21,True,1.0,1,0,https://x.com/i/status/2135635840109773283,ok_try1,2026-12-26T05:48+04:00
+10,2612.33119,New Ways to Construct Graph Neural Networks from Variational Models and Control Approaches,https://arxiv.org/abs/2612.33119,2026-12-20,True,1.0,1,0,https://x.com/i/status/2135578399988961377,ok_try1,2026-12-26T05:48+04:00
+11,2612.12207,VSGL: Efficient Graph Regression and Classification via Dual-Branch Hyperdimensional Encoding,https://arxiv.org/abs/2612.12207,2026-12-07,True,1.0,1,0,https://x.com/i/status/2130789292565815422,ok_try1,2026-12-26T05:48+04:00
+12,2612.32815,VIOLIN: Variational Perturbation Exploration with Latent Diffusion for Graph Out-of-Distribution Detection,https://arxiv.org/abs/2612.32815,2026-12-20,True,1.0,0,0,,ok_try1,2026-12-26T05:48+04:00
+13,2612.10158,Noisy isomorphism: Robust expressivity of graph neural networks,https://arxiv.org/abs/2612.10158,2026-12-07,True,1.0,0,0,,ok_try1,2026-12-26T05:48+04:00
+14,2612.08356,Multilateral Resistance-Guided Graph Message Passing for Trade Flow Prediction,https://arxiv.org/abs/2612.08356,2026-12-04,True,1.0,0,0,,ok_try1,2026-12-26T05:48+04:00
+15,2612.05389,HGAT: Addressing Node Integration Skewness in Graph Neural Networks Using Hop-Wise Attention,https://arxiv.org/abs/2612.05389,2026-12-03,True,1.0,0,0,,ok_try1,2026-12-26T05:48+04:00

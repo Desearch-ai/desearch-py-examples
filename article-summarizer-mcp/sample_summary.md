@@ -19,6 +19,6 @@ Written by an AI assistant from the text the Desearch `extract` tool returned (6
 - $120bn (£90bn): "Donohoe said the World Bank had mobilised $120bn (£90bn) of private capital in the past year using guarantees and other financial instruments, at a time when many countries, including the US and the UK, were cutting their aid budgets."
 - almost a third, more than two-thirds: "But it pointed out that, for example, almost a third of rural schools in sub-Saharan Africa lacked electricity and more than two-thirds did not have a consistent internet connection."
 
-**Other pages on the same story** (ai-search, web)
+**Other pages on the same story** (search)
 - World Bank Urges Developing Countries to Adopt 'Small AI' for Economic Growth: https://www.kucoin.com/news/flash/world-bank-urges-developing-countries-to-adopt-small-ai-for-economic-growth
 - The other results were about the World Bank's AI report from August, not this story.

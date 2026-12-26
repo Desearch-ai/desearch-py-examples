@@ -2,7 +2,7 @@
 
 Made by Desearch, https://desearch.ai
 
-Use Desearch as a Wikipedia search API for agents: ask a question in plain words and get back clean Wikipedia articles with links, plus a short summary where each fact keeps its source. This folder turns that into a short, Wikipedia-grounded primer on any topic: a plain summary with a link after each fact, the related Wikipedia pages, and an optional web cross-check. A saved prompt for Cursor or Claude does it with no code. The tiny Python CLI calls the hosted Desearch MCP `ai-search` tool with the `wikipedia` source and, with `--web`, the `web-search` tool.
+Use Desearch as a Wikipedia search API for agents: ask a question in plain words and get back clean Wikipedia articles with links, plus a short summary where each fact keeps its source. This folder turns that into a short, Wikipedia-grounded primer on any topic: a plain summary with a link after each fact, the related Wikipedia pages, and an optional web cross-check. A saved prompt for Cursor or Claude does it with no code. The tiny Python CLI calls the hosted Desearch MCP `search-api` tool on English Wikipedia pages with a summary and, with `--web`, the `web-search` tool, both on `https://mcp.desearch.ai/mcp/full`.
 
 In plain words, the CLI keeps only real articles, keeps only results whose title matches the page they link to, and keeps a summary sentence only while it still has a source. If you build your own agent, `clean_pages()` in `wikipedia_primer.py` gives you the cleaned list of pages (title, link, language) and, if you pass it a list, what it left out and why.
 
@@ -37,10 +37,10 @@ The rule: take the title and drop the site name at the end (" - Wikipedia" and i
 Only the English names of Wikipedia namespaces are checked. On other language editions a page in a translated namespace can still get through, but it will usually fail the title check.
 
 ## Sample output
-`sample-output.md` is the CLI output for "carbon credits" with `--web`, built from saved tool results of 2026-10-04. `samples/live-run-2026-10-19.md` is a live run of the same command on 2026-10-19.
+`sample-output.md` is the CLI output for "carbon credits" with `--web` from a live run on 2026-12-26. `samples/live-run-2026-12-26.md` records that run with its cost.
 
 ## No-code version
-Paste the prompt in `saved-prompt.md` into Cursor or Claude with the Desearch MCP server connected (`https://mcp.desearch.ai/mcp`, key in the `Authorization` header). The assistant also picks neutral web sources and writes the "What to read next" list.
+Paste the prompt in `saved-prompt.md` into Cursor or Claude with the Desearch MCP server connected (`https://mcp.desearch.ai/mcp/full`, key in the `Authorization` header). The assistant also picks neutral web sources and writes the "What to read next" list.
 
 ## Tests (offline, no key needed)
 ```
