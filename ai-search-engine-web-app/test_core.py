@@ -253,6 +253,22 @@ def test_handle_answer_does_not_share_citations_between_sentences(completion, ex
     assert summary["hidden"] == 1
 
 
+@pytest.mark.parametrize("completion, expected", [
+    ("It is false that U.S. sales doubled [1].", "It is false that U.S. sales doubled."),
+    ("It is false that U.S. sales doubled. [1]", "It is false that U.S. sales doubled."),
+    ("Neither U.K. nor U.S. sales doubled. [1]", "Neither U.K. nor U.S. sales doubled."),
+    ("Check the units, e.g. kilograms [1].", "Check the units, e.g. kilograms."),
+])
+def test_handle_answer_preserves_mid_sentence_abbreviations(completion, expected):
+    client = FakeClient()
+    client.answer_text = completion
+    code, _, text = engine(client=client).handle_answer({"q": "sales"}, "ip")
+    assert code == 200
+    summary = json.loads(text)["summary"]
+    assert summary["lines"] == [{"text": expected, "cites": ["https://a.org/1"]}]
+    assert summary["hidden"] == 0
+
+
 def test_missing_key_is_a_clean_503(monkeypatch):
     monkeypatch.delenv("DESEARCH_API_KEY", raising=False)
     monkeypatch.delenv("DESEARCH_API_KEY_FILE", raising=False)

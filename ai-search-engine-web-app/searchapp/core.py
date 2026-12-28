@@ -163,6 +163,7 @@ def key_terms(text):
 
 
 NUMBERED_CITE = re.compile(r"\[(\d+)\]")
+DOTTED_ABBREVIATION = re.compile(r"\b(?:[A-Za-z]\.){2,}$")
 
 
 def check_citations(completion, links, indexed_urls=None):
@@ -177,8 +178,12 @@ def check_citations(completion, links, indexed_urls=None):
     # Keep closing quotes with the sentence, regardless of how the next one starts.
     start = 0
     for boundary in re.finditer(r"""[.!?]["'’”»)]*(?=\s|\[\d)|\Z""", text):
-        fragment = text[start:boundary.end()].strip()
-        start = boundary.end()
+        end = boundary.end()
+        # A lowercase continuation after "U.S." or "e.g." still belongs to this claim.
+        if DOTTED_ABBREVIATION.search(text, start, end) and text[end + 1:end + 2].islower():
+            continue
+        fragment = text[start:end].strip()
+        start = end
         # Search can place a group after the full stop. Keep those URLs with the sentence they support.
         group = leading_citations.match(fragment)
         if group:

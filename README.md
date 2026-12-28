@@ -30,7 +30,7 @@ Set `DESEARCH_API_KEY` in your environment before running these examples.
 Run [`python3 ai_search.py`](ai_search.py) for a web summary with citations, when available, followed by the ranked pages and a separate list of recent X posts.
 For just the posts, run [`python3 twitter_links_search.py`](twitter_links_search.py) to see links, text, likes and replies.
 
-Both scripts print every post on the returned page. [X Search](https://www.desearch.ai/docs/guide/apis/x-api) rounds the deprecated `count` parameter up to whole pages, so you may see more posts than requested.
+Both scripts print every post on the returned page. X Search rounds the deprecated `count` parameter up to whole pages, so you may see more posts than requested.
 
 ### 3. Basic Twitter Search
 
