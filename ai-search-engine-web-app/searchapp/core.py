@@ -174,7 +174,11 @@ def check_citations(completion, links, indexed_urls=None):
     pattern = CITE if indexed_urls is None else NUMBERED_CITE
     leading_citations = re.compile(rf"^(?:(?:{pattern.pattern})\s*)+")
     sentences = []
-    for fragment in re.split(r"(?<=[.!?])(?:\s+(?=[A-Z\[])|(?=\[\d))", text):
+    # Keep closing quotes with the sentence, regardless of how the next one starts.
+    start = 0
+    for boundary in re.finditer(r"""[.!?]["'’”»)]*(?=\s|\[\d)|\Z""", text):
+        fragment = text[start:boundary.end()].strip()
+        start = boundary.end()
         # Search can place a group after the full stop. Keep those URLs with the sentence they support.
         group = leading_citations.match(fragment)
         if group:

@@ -173,6 +173,8 @@ def test_ttl_cache():
 
 
 class FakeClient:
+    answer_text = "Use a token bucket [1]."
+
     def __init__(self, status=200, cost=0.005):
         self.calls, self.status, self.cost = [], status, cost
 
@@ -180,7 +182,7 @@ class FakeClient:
         self.calls.append((tag, payload))
         if tag == "answer":
             body = {"results": [{"url": "https://a.org/1", "title": "rate limiting guide", "highlights": ["rate limiting"]}],
-                    "summary": {"text": "Use a token bucket [1].", "citations": [{"index": 1, "url": "https://a.org/1"}]}}
+                    "summary": {"text": self.answer_text, "citations": [{"index": 1, "url": "https://a.org/1"}]}}
             return self.status, body, {"cost": 0.004, "latency_s": 9.0}
         body = {"results": [res("https://a.org/1", "A", "2026-10-15"), res("https://b.org/2", "B", None)], "cost_usd": self.cost}
         return self.status, body, {"cost": self.cost, "latency_s": 0.3}
@@ -229,6 +231,26 @@ def test_handle_answer():
     d = json.loads(text)
     assert code == 200 and h["Cache-Control"] == CACHE_HEADER and d["summary"]["lines"][0]["text"] == "Use a token bucket."
     assert e._client.calls[0] == ("answer", core.answer_body("rate limiting"))
+
+
+@pytest.mark.parametrize("completion, expected", [
+    ("Sales rose [1]. 2025 was a record year.", "Sales rose."),
+    ("Sales rose. 2025 was a record year [1].", "2025 was a record year."),
+    ('Sales rose [1]. "A record year," they said.', "Sales rose."),
+    ('Sales rose. "A record year," they said [1].', '"A record year," they said.'),
+    ('"A record year." Sales rose [1].', "Sales rose."),
+    ('“Sales rose.” [1] 2025 was a record year.', '“Sales rose.”'),
+    ("Sales rose [1]. demand doubled.", "Sales rose."),
+    ("Sales rose [1]. Éric confirmed it.", "Sales rose."),
+])
+def test_handle_answer_does_not_share_citations_between_sentences(completion, expected):
+    client = FakeClient()
+    client.answer_text = completion
+    code, _, text = engine(client=client).handle_answer({"q": "sales"}, "ip")
+    assert code == 200
+    summary = json.loads(text)["summary"]
+    assert summary["lines"] == [{"text": expected, "cites": ["https://a.org/1"]}]
+    assert summary["hidden"] == 1
 
 
 def test_missing_key_is_a_clean_503(monkeypatch):
