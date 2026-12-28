@@ -1,3 +1,5 @@
+> Archived output from an earlier version. Use the [current instructions](README.md) to run this example.
+
 # Morning Topic Brief, 2026-10-03
 
 _Generated 2026-10-03 21:09:14 +0400 with Desearch AI Search (last 24 hours: web, X, Reddit, Hacker News)._

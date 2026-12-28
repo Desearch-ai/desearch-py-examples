@@ -59,7 +59,7 @@ class Board:
         jobs = plan_requests()
         calls = []
         with ThreadPoolExecutor(max_workers=10) as executor:
-            futures = [(kind, tag, executor.submit(client.x_search if kind == "x" else client.ai_search, params, tag))
+            futures = [(kind, tag, executor.submit(client.x_search if kind == "x" else client.search, params, tag))
                        for kind, tag, params in jobs]
             for kind, tag, future in futures:
                 try:

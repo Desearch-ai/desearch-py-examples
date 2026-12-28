@@ -72,11 +72,23 @@ def test_share_table_and_consistency():
     assert A.top_domains(runs)[0] == ("a.com", 2)
 
 
-def test_build_body_omits_empty_options():
-    b = A.build_body("q", "", ["web"])
-    assert b == {"prompt": "q", "tools": ["web"], "result_type": "LINKS_WITH_FINAL_SUMMARY", "streaming": False}
-    b = A.build_body("q", "sys", ["web", "twitter"], count=20, date_filter="PAST_WEEK")
-    assert b["system_message"] == "sys" and b["count"] == 20 and b["date_filter"] == "PAST_WEEK"
+def test_build_body():
+    assert A.build_body("q") == {"query": "q", "summary": True, "count": 10}
+
+
+def result():
+    url = "https://www.example-reviews.com/x"
+    return {"summary": {"text": "ClickUp, Asana and Trello [4, 8].",
+                        "citations": [{"index": 4, "url": url}, {"index": 8, "url": "https://example.org"}]},
+            "results": [{"title": "t", "url": url}]}
+
+
+def test_missing_summary():
+    c = A.Client("k", session=FakeSession([FakeResp(200, {"summary": None}, HDR)]))
+    cfg = {"brand": {"name": "Example"}, "questions": ["q"]}
+    brands, runs = A.run_check(cfg, c, 1, 10, 1.0)
+    assert not runs[0]["ok"]
+    assert A.share_table(runs, brands)[0]["share"] is None
 
 
 class FakeResp:
@@ -102,15 +114,15 @@ class FakeSession:
         return self.responses.pop(0)
 
 
-HDR = {"X-Desearch-Cost-Usd": "0.004", "X-Desearch-Usage-Count": "10", "X-Desearch-Service": "AI Search"}
+HDR = {"X-Desearch-Cost-Usd": "0.004", "X-Desearch-Usage-Count": "10", "X-Desearch-Service": "Search"}
 
 
-def test_client_retries_once_on_503_and_never_saves_key(tmp_path):
-    body = {"completion": SUMMARY, "search": [{"title": "t", "link": "https://www.example-reviews.com/pm-tools/"}],
-            "tweets": [{"id": "1", "url": "https://x.com/a/status/1", "text": "hi"}], "cost_usd": 0.004}
+def test_client_retries_once_on_503_and_never_saves_key(tmp_path, monkeypatch):
+    monkeypatch.setattr(A.time, "sleep", lambda _: None)
+    body = result()
     s = FakeSession([FakeResp(503, {"detail": "Search unavailable"}, {}), FakeResp(200, body, HDR)])
     c = A.Client("dsr_test_key_123", session=s, raw_dir=str(tmp_path))
-    ok, data, call = c.ai_search(A.build_body("q", "sys", ["web", "twitter"]), tag="t")
+    ok, data, call = c.search(A.build_body("q"), tag="t")
     assert ok and call["attempt"] == 2 and call["cost_usd"] == 0.004 and call["usage_count"] == 10
     assert len(c.calls) == 2 and c.calls[0]["ok"] is False and c.calls[0]["cost_usd"] is None
     assert s.sent[0]["headers"]["Authorization"] == "dsr_test_key_123"
@@ -119,28 +131,30 @@ def test_client_retries_once_on_503_and_never_saves_key(tmp_path):
     assert A.cost_summary(c.calls) == {"calls": 2, "billed_calls": 1, "total_usd": 0.004, "units": 10, "errors": 1}
 
 
-def test_run_check_end_to_end_with_ab(tmp_path):
-    body = {"completion": SUMMARY, "search": [{"title": "t", "link": "https://www.example-reviews.com/x"}]}
+def test_run_check_end_to_end(tmp_path, monkeypatch):
+    monkeypatch.setattr(A.time, "sleep", lambda _: None)
+    body = result()
     s = FakeSession([FakeResp(200, body, HDR) for _ in range(6)])
     c = A.Client("k", session=s)
     cfg = {"brand": {"name": "Asana"}, "competitors": [{"name": "ClickUp"}, {"name": "Trello"}],
            "questions": ["q1", "q2"]}
-    brands, runs, ab = A.run_check(cfg, c, 2, "sys", ["web"], None, None, 1.0, ab_n=1, log=lambda m: None)
-    assert len(runs) == 4 and len(ab) == 2
-    assert "system_message" not in s.sent[-1]["json"] and s.sent[0]["json"]["system_message"] == "sys"
-    md = A.render_markdown({"brand": "Asana", "questions": cfg["questions"], "runs": 2, "tools": ["web"],
-                            "system_message": "sys", "started": "2026-10-10 10:00"}, runs, c.calls, list(brands),
-                           A.ab_rows(runs, ab))
+    brands, runs = A.run_check(cfg, c, 2, 10, 1.0)
+    assert len(runs) == 4
+    assert runs[0]["cited_domains"] == ["example-reviews.com"]
+    assert runs[0]["unlinked_citations"] == 1
+    assert s.sent[-1]["json"] == A.build_body("q2")
+    md = A.render_markdown({"brand": "Asana", "questions": cfg["questions"], "runs": 2,
+                            "started": "test"}, runs, c.calls, list(brands))
     assert "| Asana (you) | 4 / 4 | 100% |" in md
-    assert "example-reviews.com" in md and "$0.0240" in md and "With vs without" in md
+    assert "example-reviews.com" in md and "$0.0160" in md
     assert "\u2014" not in md
 
 
 def test_max_spend_stops_calls():
-    s = FakeSession([FakeResp(200, {"completion": "x"}, HDR) for _ in range(5)])
+    s = FakeSession([FakeResp(200, result(), HDR) for _ in range(5)])
     c = A.Client("k", session=s)
     cfg = {"brand": {"name": "Asana"}, "questions": ["q1", "q2", "q3"]}
-    _, runs, _ = A.run_check(cfg, c, 1, "sys", ["web"], None, None, 0.008, log=lambda m: None)
+    _, runs = A.run_check(cfg, c, 1, 10, 0.008, log=lambda m: None)
     assert len(runs) == 2
 
 
@@ -162,18 +176,19 @@ def test_redact_x_users_in_public_text():
 def test_render_never_shows_x_handles():
     runs = [dict(_run("q1", 1, ["Asana"], ["x.com"]), brand_sentence="Asana is loved by @jane_doe99.",
                  sources=[], completion="")]
-    md = A.render_markdown({"brand": "Asana", "questions": ["q1"], "runs": 1, "tools": ["web", "twitter"],
-                            "system_message": "s", "started": "2026-10-10 10:00"}, runs, [], ["Asana"])
+    md = A.render_markdown({"brand": "Asana", "questions": ["q1"], "runs": 1,
+                            "started": "2026-10-10 10:00"}, runs, [], ["Asana"])
     assert "jane_doe99" not in md and "an X user" in md
 
 
-def test_reanalyse_from_raw(tmp_path):
-    body = {"completion": SUMMARY, "search": [{"title": "t", "link": "https://www.example-reviews.com/x"}]}
+def test_reanalyse_from_raw(tmp_path, monkeypatch):
+    monkeypatch.setattr(A.time, "sleep", lambda _: None)
+    body = result()
     s = FakeSession([FakeResp(503, {"detail": "x"}, {}), FakeResp(200, body, HDR), FakeResp(200, body, HDR)])
     c = A.Client("dsr_test_reanalyse", session=s, raw_dir=str(tmp_path))
     cfg = {"brand": {"name": "Asana"}, "competitors": [{"name": "Trello"}], "questions": ["q1", "q2"]}
-    A.run_check(cfg, c, 1, "sys", ["web"], None, None, 1.0, log=lambda m: None)
+    A.run_check(cfg, c, 1, 10, 1.0, log=lambda m: None)
     cfg2 = {"brand": {"name": "Trello"}, "competitors": [{"name": "Asana"}, {"name": "ClickUp"}], "questions": []}
-    brands, runs, ab, calls = A.reanalyse(cfg2, str(tmp_path))
+    brands, runs, calls = A.reanalyse(cfg2, str(tmp_path))
     assert len(calls) == 3 and len(runs) == 2 and all(r["ok"] for r in runs)
     assert runs[0]["brand_position"] == 3 and runs[0]["brands_named"] == ["ClickUp", "Asana", "Trello"]

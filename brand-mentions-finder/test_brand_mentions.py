@@ -114,13 +114,19 @@ def test_query_keeps_or_group_and_skips_domain_param():
     query = B.x_query(cfg())
     assert query == '(Raycast OR "raycast app") -from:raycast'
     assert query.startswith("(") and " OR " in query
-    payload = B.ai_payload(cfg(), *B.window(cfg()))
+    payload = B.search_payload(cfg(), *B.window(cfg()))
     assert "exclude_domains" not in payload
-    assert payload["tools"] == ["web", "twitter"]
-    assert payload["result_type"] == "ONLY_LINKS"
-    assert payload["streaming"] is False
-    assert payload["start_date"] == "2026-09-15T00:00:00Z"
-    assert payload["end_date"] == "2026-10-15T23:59:59Z"
+    assert set(payload) == {"query", "start_date", "end_date"}
+    assert "Raycast" in payload["query"]
+    assert payload["start_date"] == "2026-09-16"
+    assert payload["end_date"] == "2026-10-15"
+
+
+def test_search_results_use_highlights_and_date():
+    page = {"url": "https://example.org/post", "title": "Launchers",
+            "highlights": ["Raycast is a Mac app"], "published_date": "2026-10-14"}
+    kept, _ = B.classify({"cfg": cfg(), "web": {"body": {"results": [page]}}})
+    assert len(kept) == 1 and kept[0]["date"] == page["published_date"]
 
 
 def test_fetch_and_build_filters_in_code(monkeypatch, tmp_path):
@@ -129,12 +135,12 @@ def test_fetch_and_build_filters_in_code(monkeypatch, tmp_path):
 
     monkeypatch.setattr(socket, "create_connection", boom)
     ai, x_body = bodies()
-    session = FakeSession(ai, x_body)
+    session = FakeSession({"results": ai["search"]}, x_body + ai["tweets"])
     monkeypatch.setenv("DESEARCH_API_KEY", "test-key-value")
     raw, key = B.run_live(cfg(), session=session)
     assert key == "test-key-value"
     assert session.headers["Authorization"] == "test-key-value"
-    assert session.calls[0]["url"] == "https://api.desearch.ai/desearch/ai/search"
+    assert session.calls[0]["url"] == "https://api.desearch.ai/search"
     assert session.calls[1]["url"] == "https://api.desearch.ai/twitter"
     assert session.calls[1]["params"]["sort"] == "Latest"
     assert session.calls[1]["params"]["min_likes"] == 5
@@ -222,4 +228,4 @@ def test_public_text_rules():
             assert phrase not in text, "%s contains %s" % (name, phrase)
     joined = "\n".join((ROOT / name).read_text() for name in PUBLIC[:4])
     assert "a user" in joined
-    assert "Bearer <key>" in (ROOT / "README.md").read_text()
+    assert "Authorization" in (ROOT / "README.md").read_text()

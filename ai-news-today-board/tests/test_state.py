@@ -90,7 +90,7 @@ def test_shared_cap(monkeypatch):
     status, body = result(b)
     assert status == 503 and body['status'] == 'paused'
     b._client.x_search.assert_not_called()
-    b._client.ai_search.assert_not_called()
+    b._client.search.assert_not_called()
     assert b.cap.spent == pytest.approx(1)
     assert any(key.startswith('news:spend:') for key in redis.data)
 
@@ -103,7 +103,7 @@ def test_shared_cache(monkeypatch):
     assert status == 200 and body['cached'] is True
     assert body['cost_usd_this_request'] == 0
     b._client.x_search.assert_not_called()
-    b._client.ai_search.assert_not_called()
+    b._client.search.assert_not_called()
     b.cache.put(('expiry', 0), {'saved': True})
     assert b.cache.get(('expiry', 0)) == {'saved': True}
     redis.now += 21601
@@ -133,7 +133,7 @@ def test_fail_closed(monkeypatch, failure, capsys):
     status, body = result(Board(client=client))
     assert status == 503 and body['status'] == 'paused' and body['sample'] == '/sample.json'
     client.x_search.assert_not_called()
-    client.ai_search.assert_not_called()
+    client.search.assert_not_called()
     assert 'secret-token' not in capsys.readouterr().err
     if failure == 'missing':
         opener.assert_not_called()

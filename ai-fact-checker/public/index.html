@@ -24,7 +24,7 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;pad
 <p class="s">Made by Desearch | <a href="https://desearch.ai">https://desearch.ai</a></p>
 <p class="s">Read the sources before you share anything. <a href="https://github.com/Desearch-ai/desearch-py-examples/tree/main/ai-fact-checker">Source code</a> | <a href="https://console.desearch.ai/?utm_source=demo&amp;utm_medium=fact-checker&amp;utm_campaign=demos">Get an API key</a></p>
 <p>Paste one claim. The app searches the web (and optionally Wikipedia) with the Desearch API, shows the sources it found with a link to each, and a short summary that hides judgment language and keeps only lines tied to a returned source. It helps you find sources; it does not decide what is true.</p>
-<p class="s">A check takes about 10 to 15 seconds and costs $0.004 ($0.008 with Wikipedia). Cached checks cost nothing. Optional X search adds $0.0015 and can take up to 40 seconds.</p>
+<p class="s">Each check searches the web. Adding Wikipedia runs another search. Read the sources before sharing a claim.</p>
 <form id="f">
   <input type="text" id="claim" name="claim" maxlength="200" placeholder="e.g. Honey never spoils if it is stored sealed" required>
   <label><input type="checkbox" id="wiki"> also search Wikipedia</label>
@@ -44,7 +44,7 @@ $("#f").onsubmit = async ev => {
   ev.preventDefault();
   const claim = $("#claim").value.trim(), q = new URLSearchParams({claim});
   if ($("#wiki").checked) q.set("wiki", "1");
-  $("#out").textContent = "Searching, this takes about 10 to 15 seconds. With X enabled, allow up to 40 seconds.";
+  $("#out").textContent = "Searching for sources...";
   let r, d;
   try { r = await fetch("/api/check?" + q); d = await r.json(); } catch (e) { $("#out").innerHTML = "<p class=err>Could not connect. Try again in a minute.</p>"; return; }
   if (!r.ok) { $("#out").innerHTML = `<p class=err>${esc(d.error)}</p>` + (d.sample === "/sample.json" ? '<p><a href="/sample.json">Saved sample run</a></p>' : ""); return; }

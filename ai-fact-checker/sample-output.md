@@ -1,3 +1,5 @@
+> Archived output from an earlier version. Use the [current instructions](README.md) to run this example.
+
 # Sample output
 
 Made by Desearch | https://desearch.ai

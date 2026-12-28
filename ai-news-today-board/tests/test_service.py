@@ -29,7 +29,7 @@ class FakeClient:
         return status, [], {"cost": self.cost, "cost_known": self.known}
 
     x_search = call
-    ai_search = call
+    search = call
 
 
 def response(board, query=None):
@@ -64,7 +64,7 @@ def test_board_logs_sorted_status_counts(failed_status, expected_status, capsys)
         status = failed_status if tag in failed_tags else 200
         return status, [], {'cost': 0, 'cost_known': True}
 
-    client.x_search = client.ai_search = call
+    client.x_search = client.search = call
     assert response(Board(client=client))[0] == expected_status
     log = capsys.readouterr().err.strip()
     assert log.startswith('[board] calls=10 ')
@@ -89,7 +89,7 @@ def test_partial_and_total_failures():
     result = response(board)
     assert result[0] == 200 and result[2]['partial'] is True
     assert result[2]['calls'] == 10
-    for kind in ('x_search', 'ai_search'):
+    for kind in ('x_search', 'search'):
         client = FakeClient()
         setattr(client, kind, lambda *args: (500, {}, {'cost': 0, 'cost_known': False}))
         status, headers, _ = response(Board(client=client))
@@ -136,7 +136,7 @@ def test_client_cost_precedence(monkeypatch, headers, body, expected, known):
     assert rec == {'cost': expected, 'cost_known': known}
 
 
-@pytest.mark.parametrize('method', ['x_search', 'ai_search'])
+@pytest.mark.parametrize('method', ['x_search', 'search'])
 def test_client_sends_user_agent(monkeypatch, method):
     reply = Mock(status=200, headers={})
     reply.read.return_value = b'{}'
@@ -156,7 +156,7 @@ def test_client_sends_user_agent(monkeypatch, method):
 def test_http_auth_error_mock(monkeypatch):
     error = urllib.error.HTTPError('https://example.test', 402, 'paused', {}, io.BytesIO(b'{}'))
     monkeypatch.setattr(urllib.request, 'urlopen', Mock(side_effect=error))
-    assert Client('test-only-placeholder').ai_search({})[0] == 402
+    assert Client('test-only-placeholder').search({})[0] == 402
 
 
 def test_query_and_plan():
@@ -175,3 +175,28 @@ def test_sample_reproducible():
     raw = json.loads((root/'samples/sample-raw.json').read_text())
     expected = build_board(raw, raw['started'])
     assert json.loads((root/'public/sample.json').read_text()) == expected
+
+
+def test_board_search_payload_and_result():
+    from ai_news_board import NEWS_SITES, QUERY_PLAN
+    jobs = [job for job in plan_requests() if job[0] == "web"]
+    assert len(jobs) == len(QUERY_PLAN)
+    for _, tag, params in jobs:
+        assert set(params) == {"query", "count", "include_domains", "start_date", "end_date"}
+        assert params["query"] == QUERY_PLAN[tag] and params["include_domains"] == NEWS_SITES
+    url = "https://techcrunch.com/article"
+    result = build_board([{"source": "web", "tag": tag, "body": {"results": [
+        {"title": "AI funding", "url": url, "published_date": params["end_date"]}
+    ]}}], params["end_date"])
+    assert result["pages"][0]["url"] == url
+
+
+def test_search_rechecks_returned_domains():
+    from ai_news_board import collect_rows
+
+    data = {"sites": ["example.org"], "calls": [{"source": "web", "tag": "ai agents",
+            "body": {"results": [{"url": "https://news.example.org/item"},
+                                 {"url": "https://example.org.invalid/item"}]}}]}
+    rows, stats = collect_rows(data)
+    assert stats["web_off_list"] == 1
+    assert [row["url"] for row in rows] == ["https://news.example.org/item"]

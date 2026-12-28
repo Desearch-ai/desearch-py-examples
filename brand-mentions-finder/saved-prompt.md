@@ -1,37 +1,13 @@
-# Saved prompt: Brand Mentions Finder
+# Review a brand mentions report
 
-Made by [Desearch](https://desearch.ai).
-
-Paste this into Claude or Cursor with the Desearch MCP server (`https://mcp.desearch.ai/mcp/full`) connected. Send your API key in the `Authorization` header as `Bearer <key>`. Fill in the lines at the top.
+Run the [Python example](README.md), then use this prompt with a report you can share. Leave out credentials, account names and private notes.
 
 ```text
-BRAND: Raycast
-WHAT IT IS: the Mac launcher app
-BRAND TERMS: Raycast OR "raycast app"
-OWN ACCOUNT: raycast
-OWN DOMAINS: raycast.com
-TODAY: 2026-12-26
-
-You list public pages and posts Desearch returned that mention BRAND, written by others.
-
-1. Web. Call search-api with:
-   {"query": "Third-party reviews, articles and posts that mention BRAND, WHAT IT IS",
-    "start_date": "<TODAY minus 30 days>", "end_date": "<TODAY>", "count": 20}
-   Use the "results" list (title, url, published_date, highlights).
-   Results can include pages on OWN DOMAINS. Step 3 removes them.
-
-2. X posts. Call x-search with:
-   {"query": "(BRAND TERMS) -from:OWN ACCOUNT", "start_date": <TODAY minus 30 days>, "end_date": TODAY, "min_likes": 5, "count": 20}
-   Keep the OR group in parentheses exactly as written.
-
-3. Clean up.
-   - Drop any link on OWN DOMAINS or their subdomains, and any post from OWN ACCOUNT.
-   - Drop duplicates (same link twice).
-   - Read each item and drop it if BRAND means something else there. List it under "left out".
-
-4. Output.
-   - First line: "Public pages and posts Desearch returned for BRAND on <date>: <n> web, <n> X, <n> kept."
-   - Table: where (site or "X") | link | snippet (exact words, max 25) | tone (positive, neutral, negative) | date
-   - "Left out": one line each with the reason.
-   - Show authors of X posts as "a user".
+Review the attached mentions report for my brand. Keep the web pages from
+Search separate from the public posts from X Search. Group repeated links,
+flag mentions that may refer to another product and put owned pages and
+accounts in a separate list. Explain each exclusion. For each kept result,
+give the date if available, the source link and a short quote from the report.
+Refer to each author as a user. Flag uncertain tone for manual review.
+Do not invent dates, quotes or sources.
 ```

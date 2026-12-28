@@ -66,11 +66,11 @@ class Checker:
     def run(self, claim, wiki=False, costs=None):
         """One web call, plus optional Wikipedia and X calls."""
         c = self.client()
-        jobs = [("ai", c.ai_search, core.ai_body(claim, "web"))]
+        jobs = [("ai", c.search, core.search_body(claim, "web"))]
         if self.x_enabled:
             jobs.append(("x", c.x_search, core.x_params(claim)))
         if wiki:
-            jobs.append(("wiki", c.ai_search, core.ai_body(claim, "wikipedia")))
+            jobs.append(("wiki", c.search, core.search_body(claim, "wikipedia")))
         costs = [] if costs is None else costs
         calls = {}
         with ThreadPoolExecutor(max_workers=len(jobs)) as ex:   # calls run in parallel

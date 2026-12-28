@@ -29,15 +29,10 @@ def test_cache_key_normalizes():
 
 
 def test_bodies():
-    b = core.ai_body("Honey never spoils if stored sealed")
-    assert b["tools"] == ["web"] and b["streaming"] is False and b["count"] == 10
-    assert "exclude_domains" not in b
-    assert b["prompt"] == "Honey never spoils if stored sealed"
-    assert b["result_type"] == "LINKS_WITH_FINAL_SUMMARY"
-    assert "neutral summary of what the sources say" in b["system_message"]
-    assert "citing sources" in b["system_message"] and "Do not judge whether the claim is true or false" in b["system_message"]
-    assert core.ai_body("x y z", "wikipedia")["tools"] == ["wikipedia"]
-    assert core.ai_body("x y z", "wikipedia")["system_message"] == b["system_message"]
+    b = core.search_body("Honey never spoils if stored sealed")
+    assert b == {"query": "Honey never spoils if stored sealed", "summary": True, "count": 10}
+    assert core.search_body("x y z", "wikipedia") == {
+        "query": "x y z", "include_domains": ["en.wikipedia.org"], "count": 10}
     assert core.x_params("Honey never spoils if it is stored sealed") == {"query": "honey never spoils stored", "sort": "Top", "count": 10}
 
 
@@ -103,10 +98,11 @@ class FakeClient:
     def __init__(self):
         self.calls, self.x_calls = 0, 0
 
-    def ai_search(self, payload, tag=""):
+    def search(self, payload, tag=""):
         self.calls += 1
-        return 200, {"search": [src("https://a.org/honey", "Honey never spoils", "Honey never spoils when sealed")],
-                     "completion": "Honey keeps for years [1](https://a.org/honey)."}, {"cost": 0.004, "latency_s": 1}
+        return 200, {"results": [{"url": "https://a.org/honey", "title": "Honey never spoils"}],
+                     "summary": {"text": "Honey keeps for years [1].",
+                                 "citations": [{"index": 1, "url": "https://a.org/honey"}]}}, {"cost": 0.004, "latency_s": 1}
 
     def x_search(self, params, tag=""):
         self.calls += 1
@@ -150,8 +146,8 @@ def test_kill_switch_cap_and_rate_limit():
 
 class NoCostClient(FakeClient):
     """API answers 200 but sends no cost header and no body cost_usd."""
-    def ai_search(self, payload, tag=""):
-        st, body, _ = super().ai_search(payload, tag)
+    def search(self, payload, tag=""):
+        st, body, _ = super().search(payload, tag)
         return st, body, {"cost": 0.0, "cost_known": False, "latency_s": 1}
 
     def x_search(self, params, tag=""):
@@ -169,7 +165,7 @@ class ErrorClient(FakeClient):
         self.calls += 1
         return self.status, {"detail": "error"}, {"cost": 0.004, "cost_known": True, "latency_s": 1}
 
-    def ai_search(self, payload, tag=""):
+    def search(self, payload, tag=""):
         return self._err()
 
     def x_search(self, params, tag=""):
@@ -211,7 +207,7 @@ def test_client_cost_header_then_body():
 
     def run(body, headers):
         with patch.object(urllib.request, "urlopen", lambda req, timeout=0: R(body, headers)):
-            return fcm.Client(KEY, quiet=True).ai_search({"prompt": "x"})[2]
+            return fcm.Client(KEY, quiet=True).search({"query": "x"})[2]
     assert run(b'{"cost_usd": 0.004}', {"X-Desearch-Cost-USD": "0.003"})["cost"] == 0.003
     r = run(b'{"cost_usd": 0.004}', {})
     assert r["cost"] == 0.004 and r["cost_known"] is True
@@ -479,9 +475,17 @@ def test_eiffel_berlin_sources_are_neutral():
     fixture = json.loads((pathlib.Path(__file__).parent / "samples/fixtures/eiffel-summary.json").read_text())
     lines = fixture["summary"]["lines"]
     assert "is true;" in lines[0]["text"]
-    completion = " ".join(l["text"] + " " + " ".join(f"[{i}]({u})" for i, u in enumerate(l["cites"], 1)) for l in lines)
+    refs = []
+    parts = []
+    for line in lines:
+        markers = []
+        for url in line["cites"]:
+            refs.append({"index": len(refs) + 1, "url": url})
+            markers.append(f"[{len(refs)}]")
+        parts.append(line["text"] + " " + " ".join(markers))
     ai = {"status": 200, "cost": 0.004, "latency_s": 10, "body": {
-        "search": fixture["sources"], "completion": completion}}
+        "results": [dict(item, url=item.get("url") or item.get("link")) for item in fixture["sources"]],
+        "summary": {"text": " ".join(parts), "citations": refs}}}
     res = core.build_result(fixture["claim"] + ".", ai)
     assert [l["text"] for l in res["summary"]["lines"]] == [l["text"] for l in lines[1:]]
     assert res["summary"]["verdict_hidden"] == 1 and res["summary"]["hidden"] == 0
@@ -546,7 +550,7 @@ def test_verdict_sentences_split_without_leaking_trailing_citations():
 def test_source_count_uses_returned_sources_only():
     for count in (0, 1, 2, 9):
         sources = [src(f"https://a.org/{n}", "General source") for n in range(count)]
-        res = core.build_result("The Eiffel Tower is in Berlin.", {"body": {"search": sources}})
+        res = core.build_result("The Eiffel Tower is in Berlin.", {"body": {"results": sources}})
         # Legacy overlap metadata must have no effect on display copy.
         res.update(strong=99, no_strong_sources=True)
         for text in (core.render_text(res), core.render_html(res)):
@@ -630,8 +634,8 @@ def test_html_is_stripped_from_all_display_text():
     raw = "<p>Water &amp; salt</p>"
     encoded = "&lt;p&gt;x&lt;/p&gt;"
     ai = {"status": 200, "cost": 0.004, "latency_s": 10, "body": {
-        "search": [src(url, encoded, raw, [raw + " " + encoded + " " + "long highlight " * 4])],
-        "completion": raw + " [1](" + url + ")."}}
+        "results": [dict(src(url, encoded, raw, [raw + " " + encoded + " " + "long highlight " * 4]), url=url)],
+        "summary": {"text": raw + " [1].", "citations": [{"index": 1, "url": url}]}}}
     x = {"status": 200, "cost": 0.0015, "body": [{"id": "123", "text": raw, "created_at": encoded}]}
     d = core.build_result("Water contains salt", ai, x)
     assert core._txt(raw) == "Water & salt" and core._txt(encoded) == "x"
@@ -660,7 +664,7 @@ def test_unsafe_urls_are_not_rendered_as_links():
 
 def test_index_has_neutral_sources_and_safe_interpolation():
     text = (pathlib.Path(__file__).parent / "public/index.html").read_text()
-    assert "Cue label" not in text and "9 seconds" not in text and "about 10 to 15 seconds" in text
+    assert "Cue label" not in text and "9 seconds" not in text and "about 10 to 15 seconds" not in text
     for token in ("supports", "contradicts", "unclear", "s.label", "${s.rank}", "${d.summary.hidden}",
                   "key words", "contain most", "No strong sources found", "d.no_strong_sources", "d.strong"):
         assert token not in text
@@ -686,11 +690,11 @@ def test_reserved_before_calls_and_refunded(monkeypatch, wiki, x, jobs):
     use_store(monkeypatch, fake)
     ch = Checker(client=FakeClient(), live=True, x_enabled=x)
     pin(ch)
-    original = ch._client.ai_search
+    original = ch._client.search
     def inspect(*args):
         assert ch.cap.spent == pytest.approx(.01 * jobs)
         return original(*args)
-    ch._client.ai_search = inspect
+    ch._client.search = inspect
     assert ch.handle({"claim": claim_n(1), "wiki": str(wiki)}, "ip")[0] == 200
     assert ch.cap.spent == pytest.approx(.004 * (1 + wiki) + .0015 * x)
 
@@ -722,8 +726,8 @@ def test_unknown_cost_keeps_full_reservation(monkeypatch, shared):
 
 def test_mixed_parallel_costs_keep_unknown_job_reservation(monkeypatch):
     class MixedCostClient(NoCostClient):
-        def ai_search(self, payload, tag=""):
-            status, body, rec = super().ai_search(payload, tag)
+        def search(self, payload, tag=""):
+            status, body, rec = super().search(payload, tag)
             if tag == "check-ai":
                 rec.update(cost=.002, cost_known=True)
             return status, body, rec
@@ -788,7 +792,7 @@ def test_connection_failure_and_partial_billing():
     assert ch.handle({"claim": claim_n(1)}, "ip")[0] == 500
     assert ch.cap.spent == pytest.approx(.004)
     ch = mk()
-    ch._client.ai_search = lambda *a: (_ for _ in ()).throw(OSError("offline"))
+    ch._client.search = lambda *a: (_ for _ in ()).throw(OSError("offline"))
     assert ch.handle({"claim": claim_n(1)}, "ip")[0] == 500
     assert ch.cap.spent == 0
 
@@ -805,12 +809,12 @@ def test_settle_error_preserves_success(capsys):
 
 def test_actual_above_reservation(capsys):
     ch = mk()
-    original = ch._client.ai_search
+    original = ch._client.search
     def costly(*args):
         st, body, rec = original(*args)
         rec["cost"] = .02
         return st, body, rec
-    ch._client.ai_search = costly
+    ch._client.search = costly
     assert ch.handle({"claim": claim_n(1)}, "ip")[0] == 200
     assert ch.cap.spent == pytest.approx(.02)
     assert "[check] 0.02 0.01" in capsys.readouterr().err
@@ -824,13 +828,13 @@ def test_atomic_concurrent_reservations(monkeypatch):
     checkers = []
     for i in range(12):
         client = FakeClient()
-        original = client.ai_search
+        original = client.search
         def blocked(*args, original=original):
             gate.wait(5)
             st, body, rec = original(*args)
             rec["cost"] = .01
             return st, body, rec
-        client.ai_search = blocked
+        client.search = blocked
         clients.append(client)
         checkers.append(Checker(client=client, live=True))
     with ThreadPoolExecutor(max_workers=12) as pool:
@@ -870,3 +874,13 @@ def test_closed_store_reservations_fail():
     for method, args in ((cap.reserve, (.01,)), (cap.settle, (("day", .01), None)), (cap.release, (("day", .01),))):
         with pytest.raises(limits.StoreError):
             method(*args)
+
+
+def test_search_summary_uses_explicit_indices_and_fails_closed():
+    url = "https://example.org/page"
+    body = {"results": [{"url": url}], "summary": None}
+    assert not core.build_result("A test claim", {"body": body})["summary"]["lines"]
+    body["summary"] = {"text": "Keep this [7]. Unknown [7, 2]. No source. Unlisted [1].",
+                       "citations": [{"index": 1, "url": "https://other.org"}, {"index": 7, "url": url}]}
+    assert core.build_result("A test claim", {"body": body})["summary"]["lines"] == [
+        {"text": "Keep this.", "cites": [url]}]
