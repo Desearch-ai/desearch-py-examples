@@ -34,7 +34,7 @@ Both scripts print every post on the returned page. X Search rounds the deprecat
 
 ### 2a. Give a Browser Use agent X search
 
-Run [`python3 browser_use_x_search.py`](browser_use_x_search.py) after `pip install browser-use desearch-py python-dotenv`. It adds Desearch X search as a Browser Use tool and prints a short article from the posts. It needs `DESEARCH_API_KEY` and `OPENAI_API_KEY`, and runs a local Chromium browser.
+Run [`python3 browser_use_x_search.py`](browser_use_x_search.py) after `pip install browser-use desearch-py python-dotenv`. It adds Desearch X search as a Browser Use tool and prints a short article from the posts. It needs Python 3.11 or newer, `DESEARCH_API_KEY`, `OPENAI_API_KEY` and a local Chrome, Chromium or Edge. Without one of those browsers, run `browser-use install` (Playwright's Chromium, needs `uvx` from uv).
 
 ### 3. Basic Twitter Search
 

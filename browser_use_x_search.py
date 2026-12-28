@@ -1,5 +1,7 @@
 """Browser Use agent with a Desearch X search tool.
 
+Needs Python 3.11 or newer and a local Chrome, Chromium or Edge. Without one, run `browser-use install`
+(Playwright's Chromium, needs uvx from uv).
 Install: pip install browser-use desearch-py python-dotenv
 Set DESEARCH_API_KEY and OPENAI_API_KEY in your environment or a .env file. Do not commit real keys.
 Run: python3 browser_use_x_search.py
@@ -44,8 +46,8 @@ agent = Agent(
     task=task,
     llm=ChatOpenAI(model="gpt-4o"),
     tools=tools,
-    # A local Chromium browser. Without this, browser-use 1.0 starts a Browser Use Cloud
-    # browser, which needs its own Browser Use API key.
+    # A local Chrome, Chromium or Edge. Without this, browser-use 1.0 starts a Browser Use
+    # Cloud browser, which needs its own Browser Use API key.
     browser=Browser("chromium"),
 )
 
