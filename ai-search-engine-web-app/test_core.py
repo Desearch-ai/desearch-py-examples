@@ -234,6 +234,7 @@ def test_handle_answer():
 
 
 @pytest.mark.parametrize("completion, expected", [
+    ("Sales rose in the U.S. [1] Demand fell.", "Sales rose in the U.S."),
     ("Sales rose [1]. 2025 was a record year.", "Sales rose."),
     ("Sales rose. 2025 was a record year [1].", "2025 was a record year."),
     ('Sales rose [1]. "A record year," they said.', "Sales rose."),
@@ -267,6 +268,35 @@ def test_handle_answer_preserves_mid_sentence_abbreviations(completion, expected
     summary = json.loads(text)["summary"]
     assert summary["lines"] == [{"text": expected, "cites": ["https://a.org/1"]}]
     assert summary["hidden"] == 0
+
+
+@pytest.mark.parametrize("completion", [
+    "It is false that U.S. GDP doubled [1].",
+    "It is false that U.S. GDP doubled. [1]",
+    "It is false that U.S. 2025 sales doubled. [1]",
+    'It is false that U.S. "sales" doubled [1].',
+])
+def test_handle_answer_keeps_links_for_ambiguous_boundaries(completion):
+    client = FakeClient()
+    client.answer_text = completion
+    code, _, text = engine(client=client).handle_answer({"q": "sales"}, "ip")
+    assert code == 200
+    body = json.loads(text)
+    assert [link["url"] for link in body["links"]] == ["https://a.org/1"]
+    assert body["summary"] == {"lines": [], "hidden": 1, "cited_urls": []}
+
+
+def test_handle_answer_isolates_ambiguous_text_and_its_citations():
+    client = FakeClient()
+    client.answer_text = "Sales rose. [1] It is false that U.S. GDP doubled. [99] Demand fell [1]."
+    code, _, text = engine(client=client).handle_answer({"q": "sales"}, "ip")
+    assert code == 200
+    summary = json.loads(text)["summary"]
+    assert summary["lines"] == [
+        {"text": "Sales rose.", "cites": ["https://a.org/1"]},
+        {"text": "Demand fell.", "cites": ["https://a.org/1"]},
+    ]
+    assert summary["hidden"] == 1
 
 
 def test_missing_key_is_a_clean_503(monkeypatch):

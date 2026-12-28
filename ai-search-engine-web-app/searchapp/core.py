@@ -177,24 +177,35 @@ def check_citations(completion, links, indexed_urls=None):
     sentences = []
     # Keep closing quotes with the sentence, regardless of how the next one starts.
     start = 0
+    ambiguous = False
     for boundary in re.finditer(r"""[.!?]["'’”»)]*(?=\s|\[\d)|\Z""", text):
         end = boundary.end()
-        # A lowercase continuation after "U.S." or "e.g." still belongs to this claim.
-        if DOTTED_ABBREVIATION.search(text, start, end) and text[end + 1:end + 2].islower():
-            continue
+        if end < len(text) and DOTTED_ABBREVIATION.search(text, start, end):
+            following = end + 1 if text[end] == " " else end
+            # A citation after "U.S." closes the claim. Otherwise a capital
+            # may start a new sentence or continue the same one ("U.S. GDP").
+            if not pattern.match(text, following):
+                if not text[following].islower():
+                    ambiguous = True
+                continue
         fragment = text[start:end].strip()
         start = end
         # Search can place a group after the full stop. Keep those URLs with the sentence they support.
         group = leading_citations.match(fragment)
         if group:
-            if sentences:
+            if sentences and sentences[-1] is not None:
                 sentences[-1] += " " + group.group().strip()
             fragment = fragment[group.end():].strip()
         if fragment:
-            sentences.append(fragment)
+            # Keep a slot so a trailing group cannot move to the previous claim.
+            sentences.append(None if ambiguous else fragment)
+        ambiguous = False
 
     keep, hidden, cited = [], 0, []
     for sentence in sentences:
+        if sentence is None:
+            hidden += 1
+            continue
         matches = pattern.findall(sentence)
         cs = [u for _, u in matches] if indexed_urls is None else [indexed_urls.get(index, "") for index in matches]
         wording = re.sub(r"\s+([.,;:!?])", r"\1", pattern.sub("", sentence)).strip()
