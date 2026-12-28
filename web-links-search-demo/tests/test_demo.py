@@ -228,6 +228,7 @@ def test_memory_cap_accepts_negative_adjustments(real_cost):
 
 KEY = 'test-secret-credential'
 ROWS = [{'title':'Example', 'link':'https://example.org/page', 'domain':'example.org', 'snippet':'Text', 'date':None}]
+UPSTREAM_ROWS = [{'title':'Example', 'url':'https://example.org/page', 'highlights':['Text']}]
 
 
 def demo(**kwargs):
@@ -250,16 +251,16 @@ def test_validation_before_state(prompt, count):
 
 
 def test_request_and_count_cache():
-    opener=Mock(return_value=Response(body={'search_results':ROWS*10}))
+    opener=Mock(return_value=Response(body={'results':UPSTREAM_ROWS*10}))
     service=demo(client=Client(KEY,opener),limiter=RateLimiter(per_ip=1))
     code,_,body=call(service,'  Example   Prompt  ','2')
     assert code==200 and len(body['results'])==2 and body['prompt']=='Example Prompt'
     request=opener.call_args.args[0]
-    assert request.full_url=='https://api.desearch.ai/desearch/ai/search/links/web'
+    assert request.full_url=='https://api.desearch.ai/search'
     assert request.method=='POST' and request.get_header('Authorization')==KEY
     assert request.get_header('Content-type')=='application/json'
     assert request.get_header('User-agent')=='desearch-py-examples/web-links-search-demo'
-    assert json.loads(request.data)=={'prompt':'Example Prompt','tools':['web'],'count':10}
+    assert json.loads(request.data)=={'query':'Example Prompt','highlights':True,'count':10}
     assert opener.call_args.kwargs=={'timeout':50}
     service.live=False
     code,headers,body=call(service,'example prompt','7')
@@ -278,10 +279,10 @@ def test_default_count_and_normalization():
 
 def test_row_shape():
     from weblinks.client import shape
-    rows=shape([None,1,{}, {'link':'javascript:alert(1)'},{'link':'/relative'},
-        {'link':'https://WWW.Example.org/a','title':' ','snippet':None},
-        {'link':'http://example.net','title':' x'+'a'*400,'snippet':' '+'b'*600,'published_date':'2026-10-26','highlights':['unused']},
-        {'link':'https://example.com','published_date':'yesterday'}])
+    rows=shape([None,1,{}, {'url':'javascript:alert(1)'},{'url':'/relative'},
+        {'url':'https://WWW.Example.org/a','title':' ','highlights':None},
+        {'url':'http://example.net','title':' x'+'a'*400,'highlights':['', ' '+'b'*600],'published_date':'2026-10-26'},
+        {'url':'https://example.com','published_date':'yesterday'}])
     assert len(rows)==3 and rows[0]=={'title':'example.org','link':'https://WWW.Example.org/a','domain':'example.org','snippet':'','date':None}
     assert len(rows[1]['title'])==300 and len(rows[1]['snippet'])==500
     assert rows[1]['date']=='2026-10-26' and rows[2]['date'] is None
@@ -290,7 +291,7 @@ def test_row_shape():
 
 @pytest.mark.parametrize('header,body_cost,expected', [('.004',.9,.004),(None,.006,.006),('NaN',.006,.006),(None,None,.005),('-1','inf',.005),('0',.5,0)])
 def test_cost_priority(header,body_cost,expected):
-    service=demo(client=Client(KEY,Mock(return_value=Response({'X-DeSearch-Cost-Usd':header},{'search_results':ROWS,'cost_usd':body_cost}))))
+    service=demo(client=Client(KEY,Mock(return_value=Response({'X-DeSearch-Cost-Usd':header},{'results':UPSTREAM_ROWS,'cost_usd':body_cost}))))
     code,headers,body=call(service)
     assert code==200 and body['cost_usd_this_request']==expected
     assert float(headers['X-Desearch-Cost-Usd'])==expected
@@ -306,7 +307,7 @@ def test_upstream_errors(status):
     assert service.cap.spent==.005 and KEY not in str(body)
 
 
-@pytest.mark.parametrize('body',[b'bad json',b'{}',b'{"search_results":null}',b'[]'])
+@pytest.mark.parametrize('body',[b'bad json',b'{}',b'{"results":null}',b'[]'])
 def test_bad_upstream(body):
     response=Response();response.body=body
     service=demo(client=Client(KEY,Mock(return_value=response)))

@@ -14,56 +14,23 @@ source venv/bin/activate
 **Install dependencies**:
 
 ```bash
-pip3 install desearch-py==1.2.1
+pip3 install desearch-py==1.14.0
 ```
 
 ## Examples
 
-### 1. Web Links Search
+Set `DESEARCH_API_KEY` in your environment before running these examples.
 
-The Web Links Search allows you to search for web links using a specific query. Here's how you can perform a web links search:
+### 1. Search the web for links
 
-```python
-import asyncio
-from desearch_py import Desearch
+[Web Links Search](web-links-search-demo/README.md) sends a query to `POST /search` and shows a matching passage beside each link.
 
-async def main():
-    async with Desearch(api_key="your-api-key") as desearch:
-        result = await desearch.ai_web_links_search(
-            prompt="Bittensor",
-            tools=["web"],
-            count=10,
-        )
-        print(result)
+### 2. Compare web sources and X posts
 
-asyncio.run(main())
-```
+Run [`python3 ai_search.py`](ai_search.py) for a web summary with citations, when available, followed by the ranked pages and a separate list of recent X posts.
+For just the posts, run [`python3 twitter_links_search.py`](twitter_links_search.py) to see links, text, likes and replies.
 
-### 2. AI Search
-
-The AI Search provides a more comprehensive search experience by utilizing AI models to gather and summarize information from various sources:
-
-```python
-import asyncio
-from desearch_py import Desearch
-
-async def main():
-    async with Desearch(api_key="your-api-key") as desearch:
-        result = await desearch.ai_search(
-            prompt="Bittensor",
-            tools=[
-                "web",
-                "twitter",
-            ],
-            date_filter=None,
-            result_type="LINKS_WITH_FINAL_SUMMARY",
-            system_message="You are a helpful assistant.",
-            count=10,
-        )
-        print(result)
-
-asyncio.run(main())
-```
+Both scripts print every post on the returned page. X Search rounds the deprecated `count` parameter up to whole pages, so you may see more posts than requested.
 
 ### 3. Basic Twitter Search
 
@@ -178,8 +145,8 @@ These examples demonstrate how to use the Desearch SDK to perform various types 
 - [AI Fact Checker](ai-fact-checker/): paste one claim and get web sources that back it or push back on it, a summary that keeps only cited sentences, and related X posts, in a small web app or CLI (deploys to Vercel).
 - [AI News Today Board](ai-news-today-board/README.md): Python script that builds a once-a-day board of AI posts and tech news pages from a fixed query plan, deduped, tagged by sub-query and marked new against a seen-links file, using the Desearch API.
 - [Article Summarizer (MCP)](article-summarizer-mcp/README.md): Saved prompt and Python CLI that reads one public article with the Desearch MCP extract tool and lists its key points and the numbers it mentions, quoted from the page, with optional links to other coverage through ai-search.
-- [AI Search Engine Web App](ai-search-engine-web-app/README.md): Small web app, JSON endpoint and CLI that search the web with the Desearch Search API (`POST /search`) and show ranked pages with their published date and best-matching passage, a date-range filter and a fast/balanced toggle, plus an optional answer shown only next to the links it cites. Deploys to Vercel.
-- [Web Links Search Demo](web-links-search-demo/README.md): Hosted live demo and JSON endpoint that send one prompt to the Desearch AI Search links endpoint (`POST /desearch/ai/search/links/web`) and show ranked web links with title, domain, snippet and date when the source has one, with per network limits and a cache. Deploys to Vercel.
+- [Web search engine](ai-search-engine-web-app/README.md) shows dated pages, matching passages and an optional cited answer from Search.
+- [Web Links Search Demo](web-links-search-demo/README.md) uses Search to return ranked links, snippets and publication dates when available.
 - [Article Summarizer Demo](article-summarizer-demo/README.md): Hosted live demo and JSON endpoint that quote key article sentences and numbers with the Desearch extract endpoint, with per network limits and a cache. Deploys to Vercel.
 - [Reddit Search Demo](reddit-search-demo/README.md): Hosted live demo and JSON endpoint that list public Reddit threads with one Desearch web search, with per network limits and a cache. Deploys to Vercel.
 - [Who's Asking For It (MCP)](whos-asking-for-it/README.md): Social listening on X with a saved prompt and a Python CLI: recent public X posts about a topic, kept inside your date window, through the Desearch MCP x-search tool, with a rough first-pass label.

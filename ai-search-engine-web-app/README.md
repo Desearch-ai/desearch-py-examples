@@ -1,4 +1,4 @@
-# AI Search Engine Web App
+# Web Search Engine Web App
 
 Made by Desearch | https://desearch.ai
 
@@ -8,7 +8,7 @@ It is one HTML page plus two JSON endpoints (`/api/search`, `/api/answer`) and a
 
 ## Desearch endpoints
 - `POST /search` (the Search API): `query`, `mode` (`fast` or `balanced`), `count` (10, 15 or 20), `start_date` / `end_date` (YYYY-MM-DD, filters on the page's published date), `highlights: true`. Each result has `url`, `title`, `published_date` (can be `null`) and `highlights` (the best-matching passage). The cost is in the JSON body as `cost_usd`.
-- `POST /desearch/ai/search` with `tools: ["web"]`, `streaming: false`, `result_type: "LINKS_WITH_FINAL_SUMMARY"`, `count: 10`: links plus a `completion` that cites them as `[n](url)`. Used only by the Answer button.
+- The Answer button makes another `POST /search` request with `summary: true`. Each `[n]` in `summary.text` points to an entry in `summary.citations`. The demo shows sentences only if their citations match pages from the answer response.
 
 ## Try the endpoint first
 ```bash
@@ -16,14 +16,14 @@ curl -s https://api.desearch.ai/search \
   -H "Authorization: $DESEARCH_API_KEY" -H "Content-Type: application/json" \
   -d '{"query": "open source LLM released this week", "mode": "fast", "count": 10, "start_date": "2026-10-12", "end_date": "2026-10-18"}'
 ```
-The response is `{"results": [{"url", "title", "published_date", "highlights": ["..."]}], "cost_usd": 0.005, "usage_count": 10, "service": "Search API", "currency": "USD"}`.
+Read the ranked pages from `results`. Set `highlights` to `true` to request matching passages.
 
 If you call it from Python's `urllib`, send a `User-Agent` header. Without one the request is blocked with HTTP 403 (`error code: 1010`) before it reaches the API. `searchapp/client.py` sets one.
 
 ## Run it locally
 ```bash
 python3 -m pip install -r requirements-dev.txt   # only pytest, for the tests
-export DESEARCH_API_KEY_FILE=/path/to/key         # or DESEARCH_API_KEY=your_key, or --key-file
+export DEMO_LIVE=1 DEMO_STATE=memory              # set DESEARCH_API_KEY in the server environment first
 python3 app.py                                    # web app at http://127.0.0.1:8000
 curl -s "http://127.0.0.1:8000/api/search?q=python+3.14+free+threading&range=year"
 curl -s "http://127.0.0.1:8000/api/answer?q=python+3.14+free+threading"
@@ -54,7 +54,7 @@ Anything else gets HTTP 400 and makes no API call. `/api/answer` takes `q` only.
 - A result without `published_date` is labelled **date not given**. A dated result outside your window would be labelled **outside date window** (none were in our runs).
 - **Passages** are the first `highlights` entry, whitespace collapsed and cut to about 420 characters. The text is otherwise shown as returned.
 
-The Answer endpoint returns `links` (the answer call's own links), `summary.lines` (sentences whose citations all point at those links), `summary.hidden` (sentences dropped), `no_strong_sources` (fewer than two links hold most of the search words) and `declined` with `declined_text` (the answer service sent its "Closest on-topic source reviewed" reply instead of a summary). The page also says how many answer links are in the search results.
+The Answer endpoint returns `links` (the answer call's own links), `summary.lines` (sentences whose citations all point at those links), `summary.hidden` (sentences dropped), `no_strong_sources` (fewer than two links hold most of the search words). If Search returns no summary, the app still lists the sources. The Answer request uses only the query, independently of search filters.
 
 ## Hosted demo #10
 
@@ -85,7 +85,7 @@ Capture makes exactly one search and one answer call, saving raw bodies and meta
 - `app.py`: local server and CLI. `test_core.py`: offline tests. `samples/`: a saved run.
 
 ## Cost
-In our runs (2026-10-19): **$0.005 per search** (`POST /search`, 10 results, either mode) and **$0.004 per answer** (`POST /desearch/ai/search`, web, count 10). Cached requests cost nothing. With the default $1.00 daily cap that is up to 200 uncached searches a day.
+Search and Answer each make one Search API request when uncached. The demo uses the cost reported by the API for its shared daily cap. Cached requests cost nothing.
 
 ## Known issues
 - `fast` and `balanced` returned the same 10 pages in a different order for all 5 queries we tried, and repeating the same `fast` search also changed the order. So the app does not promise a stable ranking. It shows the order the API returned and offers "newest first".
@@ -93,5 +93,3 @@ In our runs (2026-10-19): **$0.005 per search** (`POST /search`, 10 results, eit
 - Passages often lack a space after punctuation (`3.14,with`). The app shows them as returned.
 - A made-up search still returns 10 pages and is billed like a normal search.
 - A search of only spaces returned HTTP 503 from the API (not billed). The app rejects it before calling.
-- In 3 of 3 Answer calls the answer service did not write a summary. It replied that the sources did not cover the question and named one "closest" source, even when its links were on topic. The app shows that reply as "No summary for this search" with the links.
-- The Python SDK (desearch-py 1.2.1) has no method for `POST /search` yet, so this app uses plain HTTP.
