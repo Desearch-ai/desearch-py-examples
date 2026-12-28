@@ -60,7 +60,7 @@ class Engine:
         return st, shape_search(q, body, mode, count, start, end, rec.get('cost', 0), rec.get('latency_s', 0)) if st == 200 and isinstance(body, dict) else None, rec
 
     def answer(self, q, search_urls=None):
-        st, body, rec = self.client().ai_search(core.answer_body(q), 'answer')
+        st, body, rec = self.client().search(core.answer_body(q), 'answer')
         return st, shape_answer(q, body, search_urls, rec.get('cost', 0), rec.get('latency_s', 0)) if st == 200 and isinstance(body, dict) else None, rec
 
     def redact(self, value):

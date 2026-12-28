@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Search Engine | Made by Desearch</title>
+<title>Web Search Engine | Made by Desearch</title>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
 <link rel="canonical" href="https://ai-search-engine.demos.desearch.ai/">
 <meta name="description" content="Search the web for results with publication dates and matching passages, or request an answer.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ai-search-engine.demos.desearch.ai/">
-<meta property="og:title" content="AI Search Engine | Made by Desearch">
+<meta property="og:title" content="Web Search Engine | Made by Desearch">
 <meta property="og:description" content="Search the web for results with publication dates and matching passages, or request an answer.">
 <meta property="og:image" content="https://www.desearch.ai/og-image-v3.jpg">
 <style>
@@ -40,7 +40,7 @@
 </style>
 </head>
 <body>
-<h1>AI Search Engine</h1>
+<h1>Web Search Engine</h1>
 <div class="tag">Made by Desearch | <a href="https://desearch.ai">https://desearch.ai</a> · <a href="https://console.desearch.ai/?utm_source=demo&amp;utm_medium=ai-search-engine&amp;utm_campaign=demos">Get an API key</a> · <a href="https://github.com/Desearch-ai/desearch-py-examples/tree/main/ai-search-engine-web-app">View the code</a>. Search results Desearch returned, with each page's published date and the passage that best matches your search.</div>
 
 <form id="f">
@@ -79,6 +79,7 @@ function renderResults(data) {
 function renderAnswer(data) {
  $('answer').replaceChildren(); node('h2', 'Answer', $('answer'));
  if(data.declined) node('p', 'No summary for this search. ' + data.declined_text, $('answer'));
+ else if(!data.summary?.lines?.length) node('p', 'No cited summary for this search.', $('answer'));
  if(data.no_strong_sources) node('p', 'No strong sources. Read the source links.', $('answer'));
  for(const line of data.summary?.lines || []) { const p = node('p', line.text, $('answer')); for(const url of line.cites) link(p, ' Source ', url); }
  for(const row of data.links || []) { const p = node('p', '', $('answer')); link(p, row.title, row.url); }
