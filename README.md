@@ -40,6 +40,10 @@ Run [`python3 browser_use_x_search.py`](browser_use_x_search.py) after `pip inst
 
 Run [`python3 llama_index_desearch_agent.py`](llama_index_desearch_agent.py) after `pip install llama-index llama-index-core llama-index-llms-openai llama-index-desearch`. It gives a LlamaIndex `FunctionAgent` the Desearch web search and X search tools and prints the agent's answer. It needs Python 3.11 or newer, `DESEARCH_API_KEY` and `OPENAI_API_KEY`.
 
+### 2c. Build a LangChain RAG chain and agent with web and X search
+
+Run [`python3 langchain_desearch_rag.py`](langchain_desearch_rag.py) after `pip install desearch-py langchain langchain-openai`. It defines two LangChain tools, Desearch web search (`POST /search`) and X search (`GET /twitter`), calls each once, then answers a question with a RAG chain and with a LangChain agent. It needs Python 3.10 or newer, `DESEARCH_API_KEY` and `OPENAI_API_KEY`.
+
 ### 2d. Give an OpenAI model web search with function calling
 
 Run [`python3 openai_function_calling.py`](openai_function_calling.py) after `pip install openai requests python-dotenv rich`. It gives an OpenAI chat model the Desearch web search (`POST /search`) as a tool, runs the search when the model asks for it and prints the answer. Press Enter on an empty line to quit. It needs `DESEARCH_API_KEY` and `OPENAI_API_KEY`.
