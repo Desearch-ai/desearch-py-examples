@@ -19,19 +19,21 @@ search_and_retrieves_tool = desearch_tool.to_tool_list(
     spec_functions=["web_search_tool", "twitter_search_tool"]
 )
 
+from datetime import date
+
 from llama_index.core.agent.workflow import FunctionAgent
 from llama_index.llms.openai import OpenAI
 
 agent = FunctionAgent(
     tools=search_and_retrieves_tool,
     llm=OpenAI(model="gpt-4o-mini"),
-    system_prompt="Use the Desearch tools to answer with current sources.",
+    system_prompt=f"Today is {date.today():%B %d, %Y}. Use the Desearch tools to answer with current sources.",
 )
 
 
 async def main():
     response = await agent.run(
-        "Can you summarize the news from the last month related to the US stock market?"
+        "Summarize this week's US stock market news. Give the date and link of each source."
     )
     print(response)
 
