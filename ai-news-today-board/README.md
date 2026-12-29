@@ -35,41 +35,16 @@ Offline, from the saved sample (no key, no cost):
 python ai_news_board.py --from-raw samples/sample-raw.json --out output/sample
 ```
 
-Options: `--count` X posts per sub-query (default 30), `--min-likes` (default 20), `--max-age-hours` (default 24), `--web-count` pages per sub-query (default 10), `--page-days` (default 7), `--sites` to override the news sites for one run, `--seen-file`, `--raw-out`. Edit `QUERY_PLAN` in the script to change the sub-queries.
+Use `--min-likes` and `--max-age-hours` to filter X posts. The API can return a full page regardless of the requested X count. Use `--web-count` and `--page-days` for web coverage. Edit `QUERY_PLAN` to change the topics.
 
-## Choosing the news sites
+## Sources
 
-The web search is limited to the sites in `NEWS_SITES`, a list near the top of `ai_news_board.py`. Edit that list to use your own sites, or pass `--sites site-one.example site-two.example` to override it for one run.
+For each topic the board calls X Search (`GET /twitter`, sorted by Latest) and Search (`POST /search`, restricted to the domains in `NEWS_SITES`). Override the domain list with `--sites`. The board checks publication dates when available and keeps undated web results for review. Keep raw responses private.
 
-## Endpoints
+## Local web app
 
-- `GET /twitter` with `query`, `sort=Latest`, `count`, `min_likes`, through the desearch-py SDK (`x_search`). Pass `min_likes` as a string; leave the yes/no filters out.
-- `POST /desearch/ai/search` with `tools: ["web"]`, `include_domains` and `result_type: "ONLY_LINKS"`. The SDK's `ai_search` (desearch-py 1.2.1, checked 2026-10-18) has no `include_domains` argument, so the script calls this endpoint over REST with `requests`.
-
-One run is 10 calls (5 sub-queries x 2 sources). Each response reports its cost in the `X-Desearch-Cost-Usd` header (the SDK exposes it with `include_metadata=True`), and the script prints the total.
-
-## Notes from testing (2026-10-18)
-
-- Every call returned the number of items asked for (30 posts, 10 pages).
-- `sort=Latest` with `min_likes` returned posts going back several days, so the script keeps only the last 24 hours (`--max-age-hours`).
-- Every post respected `min_likes`.
-- Every web page came from the `include_domains` list.
-- About two thirds of the web results had a `published_date`, and the time window did not narrow them to recent pages: many were weeks or months old. The script uses `published_date`, falls back to a date in the URL, drops pages older than 7 days and keeps undated pages, marked "no date".
-- A broad query like the raw phrase "ai news today" brought back mostly off-topic posts. Specific sub-queries did much better, so the board uses a query plan.
-- Some posts are only a link with no text; the script leaves them out.
-
-## Sample output
-
-`samples/sample-ai-news.md` and `samples/sample-ai-news.csv` are the board rebuilt from `samples/sample-raw.json` (a run on 2026-10-18): 15 top posts with their engagement, time and link, then the news pages with site, date and link. The full live run log is in `samples/live-run-2026-10-18.md`.
+Run `python app.py` and open `http://127.0.0.1:8000`. Set `DEMO_LIVE=0` to view the saved sample without a key. See [DEPLOY.md](DEPLOY.md) for server settings.
 
 ## Tests
 
-```bash
-python -m unittest discover -s tests
-```
-
-## Live demo
-
-Run `python app.py` and open `http://127.0.0.1:8000`. Set `DEMO_LIVE=0` to view the saved sample without a key. See [DEPLOY.md](DEPLOY.md) for Vercel setup and environment settings.
-
-The live board makes 10 parallel calls per build and caches results for six hours. Cost is read per call from the response header, then body `cost_usd`, with a configurable $0.005 fallback. The demo filters replies, a small profanity/NSFW word list and posts without links that have very low engagement. Some failed searches are marked as a partial result.
+Run `python -m pip install -r requirements-dev.txt` followed by `python -m pytest -q`.

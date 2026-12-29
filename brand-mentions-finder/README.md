@@ -1,121 +1,20 @@
 # Brand Mentions Finder
 
-Made by [Desearch](https://desearch.ai).
+Find third-party web pages and public X posts about a brand. Review the links and exclusions before sharing a report.
 
-For a founder, marketer or PR person who wants a monthly list of third-party pages and public X posts about their brand. Paste the saved prompt into Claude or Cursor, or run the script. Both search the web and X for the last 30 days, then drop the brand's own sites and the brand's own account.
+## Run from this folder
 
-Authors of X posts are shown as a user. These are the pages and posts Desearch returned for this search, not a full count of the conversation.
+Set `DESEARCH_API_KEY` in your environment. The script sends it in the `Authorization` header. Edit `config.json` with the brand, product description, search terms, owned domains and X account. The date window ends today in UTC unless you supply a `today` date.
 
-## Connect Desearch in Cursor or Claude Code
-
-Create a key at [console.desearch.ai](https://console.desearch.ai). The server is `https://mcp.desearch.ai/mcp/full`. Send the API key in the `Authorization` header as `Bearer <key>`.
-
-Cursor, in `~/.cursor/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "desearch": {
-      "url": "https://mcp.desearch.ai/mcp/full",
-      "headers": {
-        "Authorization": "Bearer <key>"
-      }
-    }
-  }
-}
+```sh
+python -m pip install -r requirements.txt
+python brand_mentions.py config.json --out output
 ```
 
-Claude Code:
+Search uses `POST /search` to look for reviews and articles. X Search uses `GET /twitter` with the brand terms, a minimum like count and the same date range. The script checks returned URLs, account names and product terms locally. Tune `other_meaning_words` and `product_words` for ambiguous names.
 
-```bash
-claude mcp add --transport http desearch https://mcp.desearch.ai/mcp/full \
-  --header "Authorization: Bearer $DESEARCH_API_KEY"
-```
+## Inspect the results
 
-Reload the client, confirm Desearch is connected, then paste the prompt below.
+Read `output/mentions.md` for the shortlist and reasons for exclusions. Use `output/mentions.csv` to filter the kept items. X authors appear as "a user". Tone is a keyword hint, so open the original before drawing conclusions.
 
-## Saved prompt
-
-```text
-BRAND: Raycast
-WHAT IT IS: the Mac launcher app
-BRAND TERMS: Raycast OR "raycast app"
-OWN ACCOUNT: raycast
-OWN DOMAINS: raycast.com
-TODAY: 2026-12-26
-
-You list public pages and posts Desearch returned that mention BRAND, written by others.
-
-1. Web. Call search-api with:
-   {"query": "Third-party reviews, articles and posts that mention BRAND, WHAT IT IS",
-    "start_date": "<TODAY minus 30 days>", "end_date": "<TODAY>", "count": 20}
-   Use the "results" list (title, url, published_date, highlights).
-   Results can include pages on OWN DOMAINS. Step 3 removes them.
-
-2. X posts. Call x-search with:
-   {"query": "(BRAND TERMS) -from:OWN ACCOUNT", "start_date": <TODAY minus 30 days>, "end_date": TODAY, "min_likes": 5, "count": 20}
-   Keep the OR group in parentheses exactly as written.
-
-3. Clean up.
-   - Drop any link on OWN DOMAINS or their subdomains, and any post from OWN ACCOUNT.
-   - Drop duplicates (same link twice).
-   - Read each item and drop it if BRAND means something else there. List it under "left out".
-
-4. Output.
-   - First line: "Public pages and posts Desearch returned for BRAND on <date>: <n> web, <n> X, <n> kept."
-   - Table: where (site or "X") | link | snippet (exact words, max 25) | tone (positive, neutral, negative) | date
-   - "Left out": one line each with the reason.
-   - Show authors of X posts as "a user".
-```
-
-The same text is in [saved-prompt.md](saved-prompt.md). Who it is for, and the sample walkthrough, are in [usecase.md](usecase.md).
-
-## Setup
-
-```bash
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
-export DESEARCH_API_KEY=...   # your key from console.desearch.ai
-```
-
-| Variable | Meaning |
-|---|---|
-| `DESEARCH_API_KEY` | your API key |
-| `DESEARCH_API_KEY_FILE` | optional: path to a file holding the key, used when `DESEARCH_API_KEY` is not set |
-
-The script sends the key only in the `Authorization` header and never writes it to output.
-
-## Run
-
-```bash
-python3 brand_mentions.py config.json
-python3 brand_mentions.py --from-raw path/to/raw.json   # offline rebuild, no API calls
-```
-
-`config.json` holds the brand, the product phrase, brand terms, the brand's own account, own domains, optional words for other meanings, the window and `min_likes`.
-
-A live run writes `output/` and `evidence/raw-<date>.json`. Both folders are gitignored.
-
-| Flag | Default | Meaning |
-|---|---|---|
-| `config` | `config.json` | brand, terms, domains and window |
-| `--from-raw PATH` | | rebuild the table from a saved raw file |
-| `--out DIR` | `output` | output folder |
-
-Offline tests (no API calls): `pytest -q test_brand_mentions.py`.
-
-## How it works
-
-Base URL `https://api.desearch.ai`. The script sends the key in the `Authorization` header.
-
-1. `POST /desearch/ai/search` with `tools: ["web", "twitter"]`, `result_type: "ONLY_LINKS"`, `streaming: false`, and `start_date` / `end_date` covering the last 30 days (`YYYY-MM-DDTHH:MM:SSZ`).
-2. `GET /twitter` with `query=(Raycast OR "raycast app") -from:raycast`, `sort=Latest`, `min_likes`, `count`, and `start_date` / `end_date` as `YYYY-MM-DD`. The OR group stays in parentheses.
-3. After the results come back, the script drops links on the brand's own domains (the host equals the domain, or is a subdomain), posts from the brand's own account, duplicate links, rows that do not contain a brand term, and rows that contain `other_meaning_words` without a product word. Nothing on the request asks the API to drop domains.
-
-## Sample output (2026-12-26, brand: Raycast)
-
-- From the saved prompt on `https://mcp.desearch.ai/mcp/full`: 20 web pages from `search-api` and 18 X posts from `x-search`, last 30 days.
-- No web page was on the brand's own site and no post came from the brand's own account.
-- All 38 mention Raycast, the software brand, so nothing was left out. Some are mainly about another app or another Raycast product.
-
-See [sample-output.md](sample-output.md). Each run writes `output/mentions.md` and `output/mentions.csv`.
+Keep files under `evidence/` private. To reprocess a saved response, use `python brand_mentions.py --from-raw evidence/raw-YYYY-MM-DD.json` with your actual filename. For a manual review, use the [saved prompt](saved-prompt.md).

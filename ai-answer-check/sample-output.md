@@ -1,3 +1,5 @@
+> Archived output from an earlier version. Use the [current instructions](README.md) to run this example.
+
 # Sample output
 
 From my run on 2026-10-10 09:29 Asia/Tbilisi:

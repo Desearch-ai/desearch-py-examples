@@ -6,8 +6,6 @@
   "own_domains": ["raycast.com"],
   "product_words": ["mac", "launcher", "app"],
   "other_meaning_words": ["unity", "godot"],
-  "today": "2026-10-15",
   "days": 30,
-  "min_likes": 5,
-  "x_count": 20
+  "min_likes": 5
 }

@@ -63,25 +63,34 @@ async def x_call(client, tag, query, count, min_likes):
         cost = getattr(meta, "cost_usd", None) if meta else None
         meta_d = meta.model_dump(mode="json") if hasattr(meta, "model_dump") else (vars(meta) if meta else {})
     except Exception as e:
-        status = getattr(e, "status", None); body = {"_error": repr(e)[:500]}; cost = None; meta_d = {}
+        status = getattr(e, "status", None); body = {"_error": type(e).__name__}; cost = None; meta_d = {}
     rec = {"source": "x", "tag": tag, "params": params, "at": at, "seconds": round(time.time() - t0, 2),
            "status": status, "cost_usd": cost, "meta": meta_d, "body": body}
     log(rec, len(body) if isinstance(body, list) else 0)
     return rec
 
 
-def web_call(session, tag, query, count, sites):
-    """POST /desearch/ai/search with tools ["web"] and include_domains, over REST (the SDK has no include_domains)."""
+def search_payload(query, count, sites, page_days=7):
+    today = dt.datetime.now(dt.timezone.utc).date()
+    return {
+        "query": query,
+        "count": count,
+        "include_domains": sites,
+        "start_date": (today - dt.timedelta(days=page_days)).isoformat(),
+        "end_date": today.isoformat(),
+    }
+
+
+def web_call(session, tag, query, count, sites, page_days):
     at, t0 = now(), time.time()
-    payload = {"prompt": query, "tools": ["web"], "include_domains": sites, "count": count, "streaming": False,
-               "result_type": "ONLY_LINKS", "date_filter": "PAST_24_HOURS"}
+    payload = search_payload(query, count, sites, page_days)
     try:
-        r = session.post(BASE + "/desearch/ai/search", json=payload, timeout=120)
+        r = session.post(BASE + "/search", json=payload, timeout=120)
         status, hdr = r.status_code, {k.lower(): v for k, v in r.headers.items()}
         try: body = r.json()
         except ValueError: body = {"_text": r.text[:3000]}
     except Exception as e:
-        status, hdr, body = None, {}, {"_error": repr(e)[:500]}
+        status, hdr, body = None, {}, {"_error": type(e).__name__}
     rec = {"source": "web", "tag": tag, "params": payload, "at": at, "seconds": round(time.time() - t0, 2),
            "status": status, "cost_usd": hdr.get("x-desearch-cost-usd"),
            "meta": {k: v for k, v in hdr.items() if k.startswith("x-desearch") or k == "date"}, "body": body}
@@ -109,7 +118,7 @@ def live(args):
             await client.close()
     raw["calls"] += asyncio.run(xs())
     for t, q in QUERY_PLAN.items():
-        raw["calls"].append(web_call(s, t, q, args.web_count, args.sites))
+        raw["calls"].append(web_call(s, t, q, args.web_count, args.sites, args.page_days))
     return raw
 
 
@@ -216,7 +225,10 @@ def collect_rows(raw, seen=None, max_age_hours=24, page_days=7, filter_x=False):
             for w in items:
                 url = norm_url(w.get("link") or w.get("url"))
                 st = site_of(url)
-                if not on_site(st, sites): stats["web_off_list"] += 1
+                if not on_site(st, sites):
+                    stats["web_off_list"] += 1
+                    if isinstance(rec["body"], dict) and "results" in rec["body"]:
+                        continue  # Replays of the old format retain their original rows.
                 d = page_date(w, url)
                 age = round((ref - d).total_seconds() / 3600) if d else None
                 if d is None: stats["web_undated"] += 1
@@ -236,8 +248,7 @@ def plan_requests():
     jobs = []
     for tag, query in QUERY_PLAN.items():
         jobs.append(("x", tag, {"query": query, "sort": "Latest", "count": 30, "min_likes": "20"}))
-        jobs.append(("web", tag, {"prompt": query, "tools": ["web"], "include_domains": NEWS_SITES,
-                     "count": 10, "streaming": False, "result_type": "ONLY_LINKS", "date_filter": "PAST_24_HOURS"}))
+        jobs.append(("web", tag, search_payload(query, 10, NEWS_SITES)))
     return jobs
 
 
@@ -310,7 +321,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--count", type=int, default=30, help="X posts per sub-query (1 to 100)")
     ap.add_argument("--min-likes", type=int, default=20, help="minimum likes for X posts")
-    ap.add_argument("--web-count", type=int, default=10, help="web results per sub-query (10 to 200)")
+    ap.add_argument("--web-count", type=int, default=10, choices=(10, 15, 20), help="web results per sub-query")
     ap.add_argument("--sites", nargs="+", default=NEWS_SITES, help="news sites for the web search")
     ap.add_argument("--max-age-hours", type=int, default=24, help="keep X posts from the last N hours")
     ap.add_argument("--page-days", type=int, default=7, help="keep pages dated within N days (undated pages are kept)")
@@ -323,8 +334,10 @@ def main(argv=None):
     if a.from_raw:
         raw = json.load(open(a.from_raw)); update = False
     else:
-        a.count = max(1, min(a.count, 100)); a.web_count = max(10, min(a.web_count, 200))
+        a.count = max(1, min(a.count, 100))
         raw = live(a); update = True
+        if any(c["status"] != 200 for c in raw["calls"]):
+            raise SystemExit("Board incomplete. Check the request statuses above.")
         os.makedirs(a.out, exist_ok=True)
         rp = a.raw_out or os.path.join(a.out, f"raw-{raw['started'][:10]}.json")
         json.dump(raw, open(rp, "w"), indent=1, ensure_ascii=False)

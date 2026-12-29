@@ -52,8 +52,8 @@ def parse_time(value):
 
 
 def window(cfg):
-    end = dt.date.fromisoformat(cfg["today"]) if cfg.get("today") else dt.date.today()
-    start = end - dt.timedelta(days=int(cfg.get("days", 30)))
+    end = dt.date.fromisoformat(cfg["today"]) if cfg.get("today") else dt.datetime.now(dt.timezone.utc).date()
+    start = end - dt.timedelta(days=int(cfg.get("days", 30)) - 1)
     return start, end
 
 
@@ -72,21 +72,11 @@ def x_query(cfg):
     return group
 
 
-def ai_payload(cfg, start, end):
-    brand = cfg["brand"]
-    what = (cfg.get("what_it_is") or "").strip()
-    prompt = "Third-party reviews, articles and posts that mention %s" % brand
-    if what:
-        prompt += ", %s" % what
-    prompt += ", from the past month"
-    return {
-        "prompt": prompt,
-        "tools": ["web", "twitter"],
-        "result_type": "ONLY_LINKS",
-        "streaming": False,
-        "start_date": "%sT00:00:00Z" % start.isoformat(),
-        "end_date": "%sT23:59:59Z" % end.isoformat(),
-    }
+def search_payload(cfg, start, end):
+    query = f"Third-party reviews and articles about {cfg['brand']}"
+    if cfg.get("what_it_is"):
+        query += ", " + cfg["what_it_is"].strip()
+    return {"query": query, "start_date": start.isoformat(), "end_date": end.isoformat()}
 
 
 def x_params(cfg, start, end):
@@ -96,7 +86,6 @@ def x_params(cfg, start, end):
         "start_date": start.isoformat(),
         "end_date": end.isoformat(),
         "min_likes": int(cfg.get("min_likes", 5)),
-        "count": int(cfg.get("x_count", 20)),
     }
 
 
@@ -172,16 +161,20 @@ def run_live(cfg, session=None):
         session = requests.Session()
     session.headers["Authorization"] = key
     start, end = window(cfg)
-    payload = ai_payload(cfg, start, end)
+    payload = search_payload(cfg, start, end)
     params = x_params(cfg, start, end)
-    ai = session.post(BASE + "/desearch/ai/search", json=payload, timeout=120)
+    web = session.post(BASE + "/search", json=payload, timeout=120)
+    if web.status_code != 200:
+        raise SystemExit(f"Search returned HTTP {web.status_code}")
     xres = session.get(BASE + "/twitter", params=params, timeout=90)
+    if xres.status_code != 200:
+        raise SystemExit(f"X Search returned HTTP {xres.status_code}")
     raw = {
         "run_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "cfg": cfg,
         "start_date": start.isoformat(),
         "end_date": end.isoformat(),
-        "ai": {"status": ai.status_code, "body": _json(ai), "payload": payload},
+        "web": {"status": web.status_code, "body": _json(web), "payload": payload},
         "x": {"status": xres.status_code, "body": _json(xres), "params": params},
     }
     return raw, key
@@ -216,15 +209,19 @@ def _row(kind, where, link, text, when, author):
 
 def candidates(raw):
     rows = []
-    for item in as_list(raw.get("ai", {}).get("body"), ("search", "search_results", "data")):
+    web = raw.get("web") or raw.get("ai", {})  # Allow older offline exports.
+    for item in as_list(web.get("body"), ("results", "search", "search_results", "data")):
         link = item.get("link") or item.get("url") or ""
         text = " ".join(item.get(k) or "" for k in ("title", "snippet", "description"))
+        text += " " + " ".join(item.get("highlights") or [])
         host = host_of(link)
         if host in ("x.com", "twitter.com"):
+            if "web" in raw:  # Use X Search for account filtering.
+                continue
             post_id = item.get("id") or ""
             rows.append(_row("x", "X", public_post_link(link, post_id), text, "", "a user"))
         else:
-            rows.append(_row("web", host or "web", link, text, "", ""))
+            rows.append(_row("web", host or "web", link, text, item.get("published_date") or "", ""))
     for source in (raw.get("ai", {}).get("body"), raw.get("x", {}).get("body")):
         for post in as_list(source, ("tweets", "data", "results")):
             if not isinstance(post, dict) or "text" not in post and "id" not in post:

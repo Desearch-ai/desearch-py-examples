@@ -59,11 +59,10 @@ def key_terms(text):
     return out
 
 
-def ai_body(claim, tool="web"):
-    """POST /desearch/ai/search body. One tool per call: web and wikipedia in one call returned only wikipedia links."""
-    return {"prompt": claim, "tools": [tool], "streaming": False, "result_type": "LINKS_WITH_FINAL_SUMMARY", "count": 10,
-            "system_message": "Provide a neutral summary of what the sources say, citing sources. "
-                              "Do not judge whether the claim is true or false or give a verdict on the claim."}
+def search_body(claim, tool="web"):
+    if tool == "wikipedia":
+        return {"query": claim, "include_domains": ["en.wikipedia.org"], "count": 10}
+    return {"query": claim, "summary": True, "count": 10}
 
 
 def x_params(claim):
@@ -99,12 +98,23 @@ def safe_url(value):
 
 
 def raw_sources(resp):
-    out = []
-    if isinstance(resp, dict):
-        for k, v in resp.items():
-            if isinstance(v, list):
-                out += [x for x in v if isinstance(x, dict) and (x.get("link") or x.get("url"))]
-    return out
+    if not isinstance(resp, dict):
+        return []
+    return [item for item in resp.get("results", []) if isinstance(item, dict)]
+
+
+def linked_summary(body):
+    """Resolve citation indices against the ranked pages before sentence filtering."""
+    summary = body.get("summary") or {}
+    urls = {safe_url(item.get("url")) for item in raw_sources(body)}
+    refs = {str(c["index"]): c["url"] for c in summary.get("citations", [])
+            if c.get("index") and c.get("url") and c["url"] in urls}
+
+    def link(match):
+        return " ".join(f"[{i}]({refs[i]})" if i in refs else f"[{i}]"
+                        for i in re.findall(r"\d+", match[1]))
+
+    return re.sub(r"\[(\d+(?:,\s*\d+)*)\]", link, summary.get("text") or "")
 
 
 def source_type(url):
@@ -188,7 +198,7 @@ def check_citations(completion, sources):
             verdict_hidden += 1
             continue
         cs = CITE.findall(p)
-        ok = bool(cs) and all(norm(u) in urls for _, u in cs)
+        ok = bool(cs) and not re.search(r"\[\d+\]", CITE.sub("", p)) and all(norm(u) in urls for _, u in cs)
         if ok:
             keep.append({"text": clean_summary(CITE.sub("", p)), "cites": list(dict.fromkeys(u for _, u in cs))})
             cited += [u for _, u in cs if u not in cited]
@@ -231,7 +241,7 @@ def build_result(claim, ai, x=None, wiki=None):
     """ai/x/wiki are dicts {status, body, cost, latency_s} from the client. Returns the JSON the page renders."""
     items = raw_sources(ai["body"]) + (raw_sources(wiki["body"]) if wiki else [])
     sources, stats = clean_sources(items, claim)
-    comp = ai["body"].get("completion") if isinstance(ai["body"], dict) else ""
+    comp = linked_summary(ai["body"]) if isinstance(ai["body"], dict) else ""
     summ = check_citations(comp or "", sources)
     calls = [c for c in (ai, x, wiki) if c]
     xq = x_params(claim)["query"]

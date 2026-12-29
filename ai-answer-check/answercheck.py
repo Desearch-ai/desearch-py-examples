@@ -1,27 +1,12 @@
 #!/usr/bin/env python3
-"""AI Answer Check: is my brand named in an AI answer built from live web and X sources?
-
-Asks each buyer question N times through Desearch AI Search with a fixed system message, then records per run:
-brand named or not, its first-mention position, the other brands named, the sentence that names the brand,
-and the cited domains. Writes a share-of-answer table, the top cited domains, runs.csv, a JSON snapshot and
-a cost line from the X-Desearch-Cost-Usd response header.
-
-Endpoint (base https://api.desearch.ai, header Authorization: <key>):
-  POST /desearch/ai/search  {"prompt", "tools", "result_type": "LINKS_WITH_FINAL_SUMMARY",
-                             "system_message", "streaming": false, "count", "date_filter"}
-"""
+"""Track brand mentions in Desearch Search summaries for a fixed set of buyer questions."""
+from statistics import median
 import argparse, collections, csv, datetime as dt, json, os, re, sys, time
 from urllib.parse import urlparse
 
 BASE = "https://api.desearch.ai"
-ENDPOINT = "/desearch/ai/search"
-DEFAULT_SYSTEM_MESSAGE = ("Answer like a neutral buyer's advisor. Name specific products, "
-                          "say who each one suits, and cite your sources.")
-DATE_FILTERS = ["PAST_24_HOURS", "PAST_2_DAYS", "PAST_WEEK", "PAST_2_WEEKS", "PAST_MONTH",
-                "PAST_2_MONTHS", "PAST_YEAR", "PAST_2_YEARS"]
+ENDPOINT = "/search"
 
-
-# ---------------------------------------------------------------- key
 
 def api_key():
     """DESEARCH_API_KEY, else the file named by DESEARCH_API_KEY_FILE. Never printed or saved."""
@@ -157,19 +142,12 @@ def analyse_run(completion, brand, patterns):
     }
 
 
-def source_links(body):
-    """Links the API returned as sources: [(kind, url, title)]."""
-    out = []
-    if not isinstance(body, dict):
-        return out
-    for it in body.get("search") or []:
-        out.append(("web", it.get("link") or "", it.get("title") or ""))
-    for t in body.get("tweets") or []:
-        url = t.get("url") or ""
-        if not url and t.get("id") and isinstance(t.get("user"), dict):
-            url = f"https://x.com/{t['user'].get('username', 'i')}/status/{t['id']}"
-        out.append(("x", url, (t.get("text") or "")[:120]))
-    return out
+def summary_links(summary, results):
+    urls = {item.get("url") for item in results}
+    citations = {str(c["index"]): c["url"] for c in summary.get("citations") or []
+                 if "index" in c and c.get("url") and c["url"] in urls}
+    refs = [n.strip() for group in BARE_CITE_RE.findall(summary["text"]) for n in group.split(",")]
+    return list(dict.fromkeys(citations[n] for n in refs if n in citations)), sum(n not in citations for n in refs)
 
 
 def share_table(runs, brands):
@@ -183,7 +161,7 @@ def share_table(runs, brands):
         pos = [r["brands_named"].index(b) + 1 for r in named]
         rows.append({
             "brand": b, "runs_named": len(named), "runs": n,
-            "share": round(len(named) / n, 3) if n else 0.0,
+            "share": round(len(named) / n, 3) if n else None,
             "questions_named": len({r["question"] for r in named}), "questions": len(qs),
             "first_named": sum(1 for p in pos if p == 1),
             "unprompted_runs_named": sum(1 for r in named if b not in r.get("brands_in_question", [])),
@@ -239,22 +217,18 @@ def cost_summary(calls):
 
 
 def fmt_pct(x):
-    return f"{round(100 * x)}%"
+    return f"{round(100 * x)}%" if x is not None else "n/a"
 
 
 def md_escape(s):
     return (s or "").replace("|", "\\|").replace("\n", " ")
 
 
-def render_markdown(meta, runs, calls, brands, ab=None):
-    L = []
+def render_markdown(meta, runs, calls, brands):
     ok_runs = [r for r in runs if r.get("ok")]
-    L.append(f"# AI Answer Check: {meta['brand']}")
-    L.append("")
-    L.append(f"{meta['started']} (Asia/Tbilisi). {len(meta['questions'])} questions x {meta['runs']} runs = "
-             f"{len(ok_runs)} answers. Desearch AI Search, tools `{','.join(meta['tools'])}`, "
-             f"system message: \"{meta['system_message']}\".")
-    L.append("")
+    L = [f"# Search visibility for {meta['brand']}", "",
+         f"{meta['started']}. Desearch returned {len(ok_runs)} usable summaries in {len(runs)} attempts.",
+         "Only usable summaries count toward share. Missing summaries are excluded.", ""]
     L.append("## Share of answer")
     L.append("")
     L.append("| Brand | Runs that name it | Share | Share when the question does not name it | Questions (of %d) | Named first | Mean position |" % len(meta["questions"]))
@@ -267,7 +241,7 @@ def render_markdown(meta, runs, calls, brands, ab=None):
                  f"{r['questions_named']} | {r['first_named']} | {r['mean_position'] if r['mean_position'] else '-'} |")
     L.append("")
     L.append("Position = order of first mention among the brands you listed (1 = named first). "
-             "A question that names a brand (\"<brand> alternatives\") almost always gets it back, so the fourth column leaves those questions out.")
+             "The fourth column excludes questions that already name the brand.")
     L.append("")
     L.append("## Per question")
     L.append("")
@@ -283,8 +257,7 @@ def render_markdown(meta, runs, calls, brands, ab=None):
     L.append("")
     L.append("## Top cited domains")
     L.append("")
-    L.append("Domains linked inside the answers, counted once per answer. These are the pages worth being on. "
-             "Links to individual X posts are counted under x.com and not listed one by one.")
+    L.append("Numbered citations that match returned pages, counted once per summary.")
     L.append("")
     L.append("| Domain | Answers citing it |")
     L.append("|---|---|")
@@ -293,7 +266,7 @@ def render_markdown(meta, runs, calls, brands, ab=None):
     L.append("")
     L.append("## Top source domains")
     L.append("")
-    L.append("All links returned with the answers (web results and X posts), counted once per answer.")
+    L.append("All web results returned with summaries, counted once per answer.")
     L.append("")
     L.append("| Domain | Answers |")
     L.append("|---|---|")
@@ -309,24 +282,16 @@ def render_markdown(meta, runs, calls, brands, ab=None):
             seen.add(s)
             L.append(f"- ({md_escape(r['question'])}, run {r['run']}) {md_escape(redact_x_users(s))}")
     if not seen:
-        L.append("- Not named in any answer.")
+        L.append("- Not named in any answer." if ok_runs else "- No summaries to score.")
     L.append("")
-    if ab:
-        L.append("## With vs without the system message")
-        L.append("")
-        L.append("| Question | Variant | Brands named per run | Summary length (chars) | Cited domains per run |")
-        L.append("|---|---|---|---|---|")
-        for row in ab:
-            L.append(f"| {md_escape(row['question'])} | {row['variant']} | {row['brands']} | {row['chars']} | {row['domains']} |")
-        L.append("")
     cs = cost_summary(calls)
     lat = sorted(c["latency_s"] for c in calls if c.get("ok"))
     L.append("## Cost")
     L.append("")
     line = (f"{cs['calls']} calls, {cs['units']} billed units, **${cs['total_usd']:.4f}** "
-            f"(sum of the `X-Desearch-Cost-Usd` response headers).")
+            f"(total reported cost).")
     if lat:
-        line += f" Latency {lat[0]:.1f} to {lat[-1]:.1f} s per call (median {lat[len(lat) // 2]:.1f} s)."
+        line += f" Latency {lat[0]:.1f} to {lat[-1]:.1f} s per call (median {median(lat):.1f} s)."
     if cs["errors"]:
         line += f" {cs['errors']} call(s) failed, see snapshot.json."
     L.append(line)
@@ -356,8 +321,8 @@ class Client:
         with open(os.path.join(self.raw_dir, name), "w") as f:
             f.write(s)
 
-    def ai_search(self, body, tag="call"):
-        """One non-streamed AI Search call; one retry on 429/5xx/network error. Returns (ok, body, call)."""
+    def search(self, body, tag="call"):
+        """One non-streamed Search call; one retry on 429/5xx/network error. Returns (ok, body, call)."""
         attempt = 0
         while True:
             attempt += 1
@@ -373,9 +338,11 @@ class Client:
                 except ValueError:
                     data = r.text
             except Exception as e:  # network error
-                err = f"{type(e).__name__}: {e}"
+                err = type(e).__name__
             lat = round(time.perf_counter() - t0, 3)
             cost = headers.get("x-desearch-cost-usd")
+            if cost is None and isinstance(data, dict):
+                cost = data.get("cost_usd")
             call = {"ts": ts, "tag": tag, "attempt": attempt, "status": status, "latency_s": lat,
                     "ok": status == 200 and isinstance(data, dict) and err is None,
                     "cost_usd": float(cost) if cost not in (None, "") else None,
@@ -396,41 +363,30 @@ class Client:
             time.sleep(3)
 
 
-def build_body(question, system_message, tools, count=None, date_filter=None):
-    body = {"prompt": question, "tools": list(tools), "result_type": "LINKS_WITH_FINAL_SUMMARY", "streaming": False}
-    if system_message:
-        body["system_message"] = system_message
-    if count:
-        body["count"] = count
-    if date_filter:
-        body["date_filter"] = date_filter
-    return body
+def build_body(question, count=10):
+    return {"query": question, "summary": True, "count": count}
 
 
 def slug(s, n=40):
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:n] or "q"
 
 
-def run_check(cfg, client, runs_per_q, system_message, tools, count, date_filter, max_spend, ab_n=0, log=print):
+def run_check(cfg, client, runs_per_q, count, max_spend, log=print):
     brand = cfg["brand"]["name"]
     brands = brand_map(cfg)
     patterns = brand_patterns(brands)
-    jobs = [(q, k, system_message, "main") for q in cfg["questions"] for k in range(1, runs_per_q + 1)]
-    if ab_n:
-        jobs += [(q, k, "", "no_system_message") for q in cfg["questions"][:ab_n] for k in range(1, runs_per_q + 1)]
-    runs, ab_runs = [], []
+    jobs = [(q, k) for q in cfg["questions"] for k in range(1, runs_per_q + 1)]
+    runs = []
     spent = 0.0
-    for i, (q, k, sm, variant) in enumerate(jobs, 1):
+    for i, (q, k) in enumerate(jobs, 1):
         if spent >= max_spend:
             log(f"stopping: spend ${spent:.4f} reached --max-spend ${max_spend}")
             break
         n_before = len(client.calls)
-        ok, body, call = client.ai_search(build_body(q, sm, tools, count, date_filter),
-                                          tag=f"{variant[:4]}-{slug(q)}-r{k}")
+        ok, body, call = client.search(build_body(q, count), tag=f"q{i}-r{k}")
         spent += sum(c.get("cost_usd") or 0.0 for c in client.calls[n_before:])
-        rec = make_record(q, k, variant, ok, body, call, brand, patterns)
-        (runs if variant == "main" else ab_runs).append(rec)
-    return brands, runs, ab_runs
+        runs.append(make_record(q, k, ok, body, call, brand, patterns))
+    return brands, runs
 
 
 def brand_map(cfg):
@@ -440,18 +396,24 @@ def brand_map(cfg):
     return brands
 
 
-def make_record(q, k, variant, ok, body, call, brand, patterns):
-    rec = {"question": q, "run": k, "variant": variant, "ok": ok, "ts": call["ts"],
+def make_record(q, k, ok, body, call, brand, patterns):
+    rec = {"question": q, "run": k, "ok": ok, "ts": call["ts"],
            "latency_s": call["latency_s"], "cost_usd": call["cost_usd"], "status": call["status"],
            "brands_in_question": sorted(find_mentions(q, patterns))}
     if ok:
-        comp = body.get("completion") or ""
+        summary = body.get("summary") or {}
+        comp = (summary.get("text") or "").strip()
+        if not comp:
+            rec.update(ok=False, error="Missing summary")
+            return rec
         rec.update(analyse_run(comp, brand, patterns))
-        src = source_links(body)
-        rec["source_counts"] = dict(collections.Counter(kd for kd, _, _ in src))
-        rec["source_domains"] = sorted({domain(u) for _, u, _ in src if domain(u)})
-        rec["sources"] = [{"kind": kd, "url": u, "title": t} for kd, u, t in src]
-        rec["completion"] = comp
+        results = body.get("results") or []
+        cited, missing = summary_links(summary, results)
+        rec.update(cited_urls=cited, unlinked_citations=missing,
+                   cited_domains=sorted({domain(url) for url in cited}),
+                   source_domains=sorted({domain(r["url"]) for r in results if r.get("url")}),
+                   sources=[{"url": r.get("url"), "title": r.get("title")} for r in results],
+                   completion=comp)
     else:
         rec["error"] = call.get("error")
     return rec
@@ -470,43 +432,29 @@ def reanalyse(cfg, raw_dir):
             d = json.load(f)
         calls.append(d["call"])
         req = d["request"]["body"]
-        variant = "main" if req.get("system_message") else "no_system_message"
-        jobs[d["call"]["tag"]] = (req["prompt"], variant, d)
-    runs, ab_runs, counter = [], [], collections.Counter()
-    for tag, (q, variant, d) in jobs.items():
-        counter[(q, variant)] += 1
-        rec = make_record(q, counter[(q, variant)], variant, d["call"]["ok"], d["body"], d["call"], brand, patterns)
-        (runs if variant == "main" else ab_runs).append(rec)
-    return brands, runs, ab_runs, calls
+        jobs[d["call"]["tag"]] = (req["query"], d)
+    runs, counter = [], collections.Counter()
+    for q, d in jobs.values():
+        counter[q] += 1
+        runs.append(make_record(q, counter[q], d["call"]["ok"], d["body"], d["call"], brand, patterns))
+    return brands, runs, calls
 
 
-def ab_rows(runs, ab_runs):
-    rows = []
-    for q in dict.fromkeys(r["question"] for r in ab_runs):
-        for variant, src in (("with", runs), ("without", ab_runs)):
-            rs = [r for r in src if r["question"] == q and r.get("ok")]
-            rows.append({"question": q, "variant": variant,
-                         "brands": "; ".join(", ".join(r["brands_named"]) or "(none)" for r in rs),
-                         "chars": ", ".join(str(r["summary_chars"]) for r in rs),
-                         "domains": ", ".join(str(len(r["cited_domains"])) for r in rs)})
-    return rows
-
-
-def write_outputs(out, meta, brands, runs, ab_runs, calls):
-    md = render_markdown(meta, runs, calls, list(brands), ab_rows(runs, ab_runs) if ab_runs else None)
+def write_outputs(out, meta, brands, runs, calls):
+    md = render_markdown(meta, runs, calls, list(brands))
     with open(os.path.join(out, "answer-check.md"), "w") as f:
         f.write(md)
     with open(os.path.join(out, "runs.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["variant", "question", "run", "ok", "brand_named", "brand_position", "others_named",
+        w.writerow(["question", "run", "ok", "brand_named", "brand_position", "others_named",
                     "cited_domains", "unlinked_citations", "brand_sentence", "latency_s", "cost_usd"])
-        for r in runs + ab_runs:
-            w.writerow([r["variant"], r["question"], r["run"], r["ok"], r.get("brand_named"), r.get("brand_position"),
+        for r in runs:
+            w.writerow([r["question"], r["run"], r["ok"], r.get("brand_named"), r.get("brand_position"),
                         ";".join(r.get("others_named") or []), ";".join(r.get("cited_domains") or []),
                         r.get("unlinked_citations"), r.get("brand_sentence"), r["latency_s"], r["cost_usd"]])
     snap = {"meta": meta, "brands": brands, "share": share_table(runs, list(brands)),
             "consistency": consistency(runs), "top_cited_domains": top_domains(runs),
-            "runs": runs, "ab_runs": ab_runs, "calls": calls, "cost": cost_summary(calls)}
+            "runs": runs, "calls": calls, "cost": cost_summary(calls)}
     with open(os.path.join(out, "snapshot.json"), "w") as f:
         json.dump(snap, f, indent=1, ensure_ascii=False)
     return md, snap
@@ -516,12 +464,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("config", help="JSON file with brand, competitors and questions (see examples/)")
     ap.add_argument("--runs", type=int, default=3, help="runs per question")
-    ap.add_argument("--system-message", default=DEFAULT_SYSTEM_MESSAGE)
-    ap.add_argument("--tools", default="web,twitter", help="AI Search tools, comma separated")
-    ap.add_argument("--count", type=int, default=None, help="results per source (10-200); default is the API's 10")
-    ap.add_argument("--date-filter", choices=DATE_FILTERS, default=None)
+    ap.add_argument("--count", type=int, choices=(10, 15, 20), default=10)
     ap.add_argument("--questions", type=int, default=None, help="only the first N questions")
-    ap.add_argument("--ab", type=int, default=0, help="also ask the first N questions without the system message")
     ap.add_argument("--max-spend", type=float, default=0.50, help="stop calling once the run has cost this much (USD)")
     ap.add_argument("--out", default="runs")
     ap.add_argument("--no-raw", action="store_true", help="do not save raw responses")
@@ -534,27 +478,24 @@ def main(argv=None):
     if a.questions:
         cfg["questions"] = cfg["questions"][:a.questions]
     if a.reanalyse:
-        brands, runs, ab_runs, calls = reanalyse(cfg, os.path.join(a.reanalyse, "raw"))
+        brands, runs, calls = reanalyse(cfg, os.path.join(a.reanalyse, "raw"))
         old = {}
         if os.path.exists(os.path.join(a.reanalyse, "snapshot.json")):
             with open(os.path.join(a.reanalyse, "snapshot.json")) as f:
                 old = json.load(f).get("meta", {})
         meta = dict(old, brand=cfg["brand"]["name"], questions=list(dict.fromkeys(r["question"] for r in runs)))
-        md, snap = write_outputs(a.reanalyse, meta, brands, runs, ab_runs, calls)
+        md, snap = write_outputs(a.reanalyse, meta, brands, runs, calls)
         print(md)
-        print(f"re-scored {len(runs) + len(ab_runs)} saved answers in {a.reanalyse} (no API calls)", file=sys.stderr)
+        print(f"re-scored {len(runs)} saved answers in {a.reanalyse} (no API calls)", file=sys.stderr)
         return 0
     started = dt.datetime.now().astimezone()
     out = os.path.join(a.out, started.strftime("%Y%m%d-%H%M%S") + "-" + slug(cfg["brand"]["name"], 20))
     os.makedirs(out, exist_ok=True)
     client = Client(api_key(), raw_dir=None if a.no_raw else os.path.join(out, "raw"))
-    tools = [t.strip() for t in a.tools.split(",") if t.strip()]
-    brands, runs, ab_runs = run_check(cfg, client, a.runs, a.system_message, tools, a.count, a.date_filter,
-                                      a.max_spend, a.ab, log=lambda m: print(m, file=sys.stderr))
-    meta = {"brand": cfg["brand"]["name"], "questions": cfg["questions"], "runs": a.runs, "tools": tools,
-            "system_message": a.system_message, "count": a.count, "date_filter": a.date_filter,
-            "started": started.strftime("%Y-%m-%d %H:%M"), "endpoint": BASE + ENDPOINT}
-    md, snap = write_outputs(out, meta, brands, runs, ab_runs, client.calls)
+    brands, runs = run_check(cfg, client, a.runs, a.count, a.max_spend, log=lambda m: print(m, file=sys.stderr))
+    meta = {"brand": cfg["brand"]["name"], "questions": cfg["questions"], "runs": a.runs,
+            "count": a.count, "started": started.isoformat(timespec="seconds"), "endpoint": BASE + ENDPOINT}
+    md, snap = write_outputs(out, meta, brands, runs, client.calls)
     print(md)
     cs = snap["cost"]
     print(f"cost: {cs['calls']} calls, {cs['units']} units, ${cs['total_usd']:.4f}; output: {out}", file=sys.stderr)

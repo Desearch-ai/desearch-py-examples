@@ -63,7 +63,7 @@ def test_local_memory_works(monkeypatch, vercel):
     else:
         monkeypatch.setenv('VERCEL', vercel)
     client = Mock()
-    client.x_search.return_value = client.ai_search.return_value = (200, [], {'cost': 0})
+    client.x_search.return_value = client.search.return_value = (200, [], {'cost': 0})
     assert response(Board(client=client, live=True))[0] == 200
     assert len(client.mock_calls) == 10
 

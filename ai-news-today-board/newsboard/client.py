@@ -53,5 +53,5 @@ class Client:
     def x_search(self, params, tag="x"):
         return self._call("GET", "/twitter", params=params)
 
-    def ai_search(self, payload, tag="web"):
-        return self._call("POST", "/desearch/ai/search", payload=payload)
+    def search(self, payload, tag="web"):
+        return self._call("POST", "/search", payload=payload)
