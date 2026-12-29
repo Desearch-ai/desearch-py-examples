@@ -24,8 +24,8 @@ python3 -m pip install requests
 python3 find_old_tweets.py
 ```
 
-The shell files print the JSON response. The Python files print a short summary.
+The shell files print the JSON response. `find_old_tweets.py` prints one line per post, oldest first: the date, the username and the first 80 characters of the text. `related_hashtags.py` prints how many posts it read, then the 10 hashtags seen most often with `#opensource` and their counts.
 
 ## Cost
 
-Every call is billed. `find_old_tweets.py` reads three months of posts, so it makes many requests; shorten the date range for a common keyword. The deprecated `count` parameter rounds up to whole pages of up to 20 posts, so `count=50` can return 60 posts. Each charged response reports its cost in the `X-Desearch-Cost-Usd` header. Rates and rules are on the [pricing and billing page](https://www.desearch.ai/docs/guide/introduction/pricing-and-billing?utm_source=github&utm_medium=referral&utm_campaign=x-search-tutorials) and in the [X API guide](https://www.desearch.ai/docs/guide/apis/x-api?utm_source=github&utm_medium=referral&utm_campaign=x-search-tutorials).
+Running these examples can incur charges. `find_old_tweets.py` reads three months of posts, so it makes many requests; shorten the date range for a common keyword. The deprecated `count` parameter rounds up to whole pages of up to 20 posts, so `count=50` can return 60 posts. Each charged response reports its cost in the `X-Desearch-Cost-Usd` header. Rates and rules are on the [pricing and billing page](https://www.desearch.ai/docs/guide/introduction/pricing-and-billing?utm_source=github&utm_medium=referral&utm_campaign=x-search-tutorials) and in the [X API guide](https://www.desearch.ai/docs/guide/apis/x-api?utm_source=github&utm_medium=referral&utm_campaign=x-search-tutorials).
