@@ -1,8 +1,9 @@
-"""Numinous (SN6) validator request to the Desearch X Search API.
+"""SAMPLE: Numinous (SN6) validator request to the Desearch X Search API.
 
-Runnable version of the validator block in the Numinous guide on desearch.ai.
-Needs a whitelisted validator hotkey in the local bittensor wallet
-"validator"/"default", and real miner values in place of the four
+This file is a sample. It has not been run as a validated live request.
+It shows the validator request block from the Numinous guide on desearch.ai.
+To run it you need a whitelisted SN6 validator hotkey in the local bittensor
+wallet "validator"/"default", and real miner values in place of the four
 X-Miner-* placeholders below.
 pip install requests bittensor-wallet
 """
