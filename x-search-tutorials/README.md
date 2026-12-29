@@ -24,7 +24,7 @@ python3 -m pip install requests
 python3 find_old_tweets.py
 ```
 
-The shell files print the JSON response. `find_old_tweets.py` prints one line per post, oldest first: the date, the username and the first 80 characters of the text. `related_hashtags.py` prints how many posts it read, then the 10 hashtags seen most often with `#opensource` and their counts.
+The shell files print the JSON response. `find_old_tweets.py` prints each post, oldest first, with its date, username and up to 80 characters of text. `related_hashtags.py` prints how many posts it read, then up to 10 hashtags seen most often with `#opensource` and their counts.
 
 ## Cost
 
