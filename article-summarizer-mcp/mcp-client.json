@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "desearch": {
+      "url": "https://mcp.desearch.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer <key>"
+      }
+    }
+  }
+}
