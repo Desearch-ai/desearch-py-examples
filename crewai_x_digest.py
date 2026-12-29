@@ -60,7 +60,7 @@ research_task = Task(
     "Summarize the top Twitter conversations about {topic}."
     "Highlight key tweets and trends."
   ),
-  expected_output='A list of 5–7 summarized tweets with short context on the {topic}.',
+  expected_output='A list of 5 to 7 summarized tweets with short context on the {topic}.',
   tools=[desearch_x_search_tool],
   agent=twitter_analyst,
 )
