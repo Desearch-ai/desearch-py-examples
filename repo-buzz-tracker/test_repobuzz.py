@@ -78,3 +78,13 @@ def test_mask_vendor_names_and_dashes(monkeypatch):
     assert core.mask("SomeTool 5.5 + HyperFrames \u2014 nice") == "SomeTool 5.5 + HyperFrames ,  nice"
     monkeypatch.setattr(core, "VENDOR_NAMES", ["SomeTool"])
     assert core.mask("SomeTool 5.5 + HyperFrames \u2014 nice") == "[tool] + HyperFrames ,  nice"
+
+
+def test_search_result_url_in_report():
+    page = {"url": "https://github.com/python/cpython", "title": "CPython"}
+    page["_match"] = core.web_match(page, "python", "cpython")
+    assert page["_match"] == "repo-page"
+    row = core.rows([], [page], "python")[0]
+    assert row["url"] == page["url"] and row["found_by"] == "search"
+    report = core.buzz_md("python", "cpython", "today", [], [], {}, [page], "now")
+    assert page["url"] in report

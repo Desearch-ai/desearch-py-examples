@@ -2,19 +2,19 @@
 """RAG Corpus Builder: a topic and 3-5 sub-questions in, a starter corpus from pages Desearch found out.
 
 Pipeline
-  1. POST /desearch/ai/search/links/web  {"prompt", "tools": ["web"], "count"}   ranked links per sub-question
+  1. POST /search  {"query", "count"}   ranked links per sub-question
   2. normalise + dedupe URLs (within and across sub-questions), cap pages per domain and in total
   3. GET /web/extract?url=...&format=html&js=false   (one retry on an empty page, both tries logged)
   4. HTML -> heading-aware blocks -> chunks  ->  corpus.jsonl (source_url, title, heading_path on every row)
   5. sources.csv, run-report.md, snapshot.json, calls.jsonl (key redacted)
 
-Base https://api.desearch.ai, header "Authorization: <key>". Cost is read from the X-Desearch-Cost-Usd header.
+Base https://api.desearch.ai, header "Authorization: <key>". Costs come from Search JSON and Extract headers.
 """
 import argparse, csv, concurrent.futures as cf, datetime as dt, hashlib, json, os, re, sys, time, threading
 from urllib.parse import urlparse, urlunparse, parse_qsl, urlencode
 
 BASE = "https://api.desearch.ai"
-LINKS_PATH = "/desearch/ai/search/links/web"
+LINKS_PATH = "/search"
 EXTRACT_PATH = "/web/extract"
 TRACKING_PARAMS = re.compile(r"^(utm_.*|gclid|fbclid|msclkid|mc_cid|mc_eid|ref|ref_src|_ga|igshid|srsltid)$", re.I)
 EMPTY_MIN_CHARS = 200          # parsed text shorter than this counts as an empty page
@@ -320,6 +320,9 @@ class Client:
                     text = r.text
             else:
                 text = r.text
+        if kind == "links" and isinstance(data, dict):
+            cost = float(data.get("cost_usd", cost))
+            units = int(data.get("usage_count", units))
         rec = {"at": at, "kind": kind, "method": method, "path": path, "params": params, "json": body,
                "status": status, "latency_s": lat, "cost_usd": cost, "usage_count": units,
                "service": h.get("x-desearch-service", ""), "content_type": ctype,
@@ -339,8 +342,10 @@ class Client:
 
     def links(self, prompt, count, raw_name):
         rec, data, _ = self.request("links", "POST", LINKS_PATH,
-                                    body={"prompt": prompt, "tools": ["web"], "count": count}, raw_name=raw_name)
-        items = (data or {}).get("search_results") or [] if isinstance(data, dict) else []
+                                    body={"query": prompt, "count": count}, raw_name=raw_name)
+        if rec["status"] != 200 or not isinstance(data, dict) or not isinstance(data.get("results"), list):
+            raise SystemExit(f"Search failed (HTTP {rec['status']})")
+        items = data["results"]
         rec["returned"] = len(items)
         return rec, items
 
@@ -386,7 +391,7 @@ def run(cfg, args, client, outdir):
     # per sub-question within-dup counts for the report
     per_sq = []
     for (i, items), rec in zip(link_lists, link_calls):
-        norms = [normalise_url(it.get("link") or "") for it in items]
+        norms = [normalise_url(it.get("url") or it.get("link") or "") for it in items]
         norms = [n for n in norms if n]
         per_sq.append({"sq": i, "returned": len(items), "unique_within": len(set(norms)),
                        "dup_within": len(norms) - len(set(norms))})
@@ -556,7 +561,7 @@ def render_report(s):
     c = s["cost"]
     L += ["", "## Corpus", "", f"{s['chunks']} chunks, median {s['chunk_chars_median']} chars, "
               f"{s['chunks_with_heading']} with a heading path.", "",
-          "## Cost (from X-Desearch-Cost-Usd)", "",
+          "## Cost (Search response and Extract headers)", "",
           f"- links: ${c['links_usd']}", f"- extract: ${c['extract_usd']} over {s['extract_billed_calls']} billed of {s['extract_calls']} calls "
           f"(${c['extract_usd_per_billed_call']} per billed call)", f"- total: ${c['total_usd']}, ${c['usd_per_kept_page']} per kept page", "",
           f"Latency: links median {s['latency_s']['links_median']} s (max {s['latency_s']['links_max']}), "
@@ -568,7 +573,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Build a starter RAG corpus from pages Desearch found.")
     ap.add_argument("config", nargs="?", help='JSON: {"topic": str, "sub_questions": [str | {"q": str, "count": int}]}')
     ap.add_argument("--topic"); ap.add_argument("--q", action="append", help="sub-question (repeat 3-5 times)")
-    ap.add_argument("--count", type=int, default=50, help="links per sub-question (10-200)")
+    ap.add_argument("--count", type=int, choices=(10, 15, 20), default=10, help="Search results per sub-question")
     ap.add_argument("--max-pages", type=int, default=150)
     ap.add_argument("--max-per-domain", type=int, default=3)
     ap.add_argument("--format", choices=["html", "text"], default="html", help="Extract format (html keeps headings)")
@@ -591,6 +596,9 @@ def main(argv=None):
         ap.error("give a config file or --topic with --q")
     if not 1 <= len(cfg["sub_questions"]) <= 8:
         ap.error("use 3-5 sub-questions (max 8)")
+    for question in cfg["sub_questions"]:
+        if isinstance(question, dict) and question.get("count", a.count) not in (10, 15, 20):
+            ap.error("Search count must be 10, 15 or 20")
     outdir = os.path.join(a.out, dt.datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + slug(cfg["topic"], 30))
     os.makedirs(os.path.join(outdir, "raw"), exist_ok=True)
     client = Client(api_key(), outdir, a.max_spend)

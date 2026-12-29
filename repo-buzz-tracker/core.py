@@ -143,9 +143,9 @@ def rows(posts, web, owner):
                     "found_by": "+".join(sorted(p["_found_by"]))})
     out.sort(key=lambda r: r["date"], reverse=True)
     for w in web:
-        out.append({"date": "", "source": "web", "match": w["_match"], "author": re.sub(r"^www\.", "", re.sub(r"^https?://([^/]+).*", r"\1", w.get("link") or "")),
-                    "url": w.get("link") or "", "likes": "", "reposts": "", "replies": "",
-                    "snippet": scrub(w.get("title"))[:200], "found_by": "links/web"})
+        out.append({"date": "", "source": "web", "match": w["_match"], "author": re.sub(r"^www\.", "", re.sub(r"^https?://([^/]+).*", r"\1", w.get("url") or w.get("link") or "")),
+                    "url": w.get("url") or w.get("link") or "", "likes": "", "reposts": "", "replies": "",
+                    "snippet": scrub(w.get("title"))[:200], "found_by": "search"})
     return out
 
 
@@ -158,7 +158,7 @@ def to_csv(rs):
 
 
 def web_match(w, owner, repo):
-    blob = " ".join([w.get("link") or "", w.get("title") or "", w.get("snippet") or ""]).lower()
+    blob = " ".join([w.get("url") or w.get("link") or "", w.get("title") or "", w.get("snippet") or ""]).lower()
     if re.search(r"github\.com/" + re.escape(f"{owner}/{repo}".lower()) + r"(?![a-z0-9_.-])", blob):
         return "repo-page"
     if re.search(re.escape(repo.lower()) + r"(?![a-z0-9_-])", blob) or repo.lower().replace("-", " ") in blob:
@@ -172,7 +172,7 @@ def buzz_md(owner, repo, start, posts, top3, replies, web, generated):
         c = created(p)
         by_day.setdefault(c.strftime("%Y-%m-%d") if c else "unknown", []).append(p)
     L = [f"# Repo buzz: {owner}/{repo}", "",
-         f"Public posts and pages Desearch returned for `{owner}/{repo}` since {start} (generated {generated}).",
+         f"Public X posts since {start} and web results without a date filter for `{owner}/{repo}` (generated {generated}).",
          "Counts are what the search returned, not a full count of all posts. Tip: check post dates.", "",
          f"- X posts kept: **{len(posts)}** (a link to the repo, the `owner/repo` text, or the repo name; X Article posts whose text is not in the result are left out)",
          f"- Web pages returned: **{len(web)}**", "", "## Day by day", "",
@@ -195,6 +195,6 @@ def buzz_md(owner, repo, start, posts, top3, replies, web, generated):
         L.append("")
     L += ["## Web pages Desearch returned", ""]
     for w in web:
-        L.append(f"- [{mask(scrub(w.get('title'))) or w.get('link')}]({w.get('link')}) ({w['_match']})")
+        L.append(f"- [{mask(scrub(w.get('title'))) or w.get('url') or w.get('link')}]({w.get('url') or w.get('link')}) ({w['_match']})")
     L += ["", "Made by Desearch · https://desearch.ai", ""]
     return "\n".join(L)

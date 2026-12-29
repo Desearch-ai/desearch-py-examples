@@ -1,47 +1,9 @@
-# Sample output: heygen-com/hyperframes
+# Track GitHub repository mentions
 
-Made by Desearch · https://desearch.ai
+On 2026-12-29 the sample run took about 28 seconds and the API reported $0.015 in total. Results, cost and duration can vary.
 
-Run on 2026-10-13 09:37-09:39 Asia/Tbilisi: `python repobuzz.py heygen-com/hyperframes` (window from 2026-09-29 UTC, 8 calls, $0.0325 by response headers). Full files: `samples/mentions.csv` and `samples/buzz.md`.
+The strict run for `python/cpython` kept 44 of 45 distinct X posts. The script retrieved 5 replies and 10 web results.
 
-Public posts and pages Desearch returned:
+Open `buzz.md` and `mentions.csv` in the new folder under `runs/`. Check the match labels before citing a post. Review the web results separately because a page can mention the project without linking to the repository. The date filter applies to X posts only.
 
-- URL query: 59 unique posts across Latest (50) and Top (15) passes.
-- Name query: 79 unique posts across Latest (50) and Top (33) passes.
-- Only 4 posts came back from both queries, so running both is worth it.
-- 123 posts kept after tagging; 10 X Article posts left out because their text was not in the result.
-- Web: 10 pages (the repo, its README, releases and related org repos for the default prompt).
-
-Top of `buzz.md`:
-
-```
-## Day by day
-
-| Day (UTC) | Posts | Likes | Reposts | Loudest post |
-|---|---|---|---|---|
-| 2026-10-13 | 19 | 40 | 0 | https://x.com/i/status/2109865765943865565 |
-| 2026-10-12 | 35 | 476 | 33 | https://x.com/i/status/2109689637216379019 |
-| 2026-10-11 | 18 | 905 | 59 | https://x.com/i/status/2109203601902174297 |
-| 2026-10-10 | 13 | 18 | 1 | https://x.com/i/status/2108787528610566553 |
-| 2026-10-09 | 11 | 70 | 6 | https://x.com/i/status/2108641031956963811 |
-| 2026-10-08 | 3 | 25 | 4 | https://x.com/i/status/2108311347796541572 |
-| 2026-10-07 | 1 | 0 | 0 | https://x.com/i/status/2107772840359633006 |
-| 2026-10-06 | 1 | 3 | 1 | https://x.com/i/status/2107539632405843992 |
-```
-
-Loudest post section (trimmed):
-
-```
-### https://x.com/i/status/2107149824189698558
-
-2026-10-05 · HyperFrames_ · 4078 likes, 686 reposts, 810 replies (as shown on the post)
-
-> Introducing HyperFrames Studio a video editor built for agents, from scratch Describe it, your agent builds, then you both work on the same timeline Draw or comment on a frame, and it makes the edit 100s of inspirations &amp; templates Download ↓ https://t.co/sGzfWQraI2
-
-Replies returned: 14
-
-- @user best launch video yet, can't wait to see what people build with this! (https://x.com/i/status/2107153279696425164)
-- @user cool，is this good for indie App introduce video (https://x.com/i/status/2107365157126943131)
-```
-
-Tip: check post dates. The `date` column in `mentions.csv` is UTC.
+See the [run instructions](README.md) to produce your own report.
