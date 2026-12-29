@@ -1,4 +1,4 @@
-import json, pathlib
+import csv, json, pathlib
 import pytest
 import core, repobuzz
 
@@ -27,6 +27,43 @@ def test_classify():
     assert core.classify({**P, "text": "Widget + HyperFrames is good"}, o, r) == "name-only"
     assert core.classify({**P, "text": "https://t.co/x", "entities": {"urls": [{"expanded_url": "https://x.com/i/article/9"}]}}, o, r) == "x-article"
     assert core.classify({**P, "text": "unrelated"}, o, r) == "no-match"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("I use CPython daily.", None),
+    ("CPython and CPython.", None),
+    ("https://github.com/python/cpython-tools", None),
+    ("GitHub: python/cpython.tools", None),
+    ("GitHub: python/cpython_tools", None),
+    ("GitHub: otherpython/cpython", None),
+    ("https://example.org/python/cpython", None),
+    ("python/cpython", "owner/repo"),
+    ("See python/cpython.", "owner/repo"),
+    ("https://github.com/python/cpython", "url"),
+    ("https://github.com/Python/CPython/issues/123", "url"),
+    ("CPython on GitHub", "name+context"),
+    ("Python uses CPython.", "name+context"),
+])
+def test_strict_replay(tmp_path, text, expected):
+    snapshot = {"repo": "python/cpython", "start_date": "2026-09-29", "strict": True, "generated": "t"}
+    (tmp_path / "snapshot.json").write_text(json.dumps(snapshot))
+    (tmp_path / "raw").mkdir()
+    batch = {"tag": "x-name-top", "response": [{**P, "text": text}]}
+    (tmp_path / "raw/001-x-name-top.json").write_text(json.dumps(batch))
+    repobuzz.render(tmp_path)
+    with (tmp_path / "mentions.csv").open() as csv_file:
+        matches = [row["match"] for row in csv.DictReader(csv_file)]
+    assert matches == ([expected] if expected else [])
+
+
+def test_expanded_repository_links():
+    def match(url):
+        post = {**P, "text": "https://t.co/x", "entities": {"urls": [{"expanded_url": url}]}}
+        return core.classify(post, "python", "cpython")
+
+    assert match("https://github.com/python/cpython-tools/issues/1") == "no-match"
+    assert match("https://github.com/python/cpython/issues/1") == "url"
+    assert match("https://notgithub.com/python/cpython") == "no-match"
 
 
 def test_in_window_drops_edge_post():

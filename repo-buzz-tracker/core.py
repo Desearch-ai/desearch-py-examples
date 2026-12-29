@@ -24,13 +24,16 @@ def name_query(repo):
     return "(" + " OR ".join(f'"{a}"' for a in alts) + ")"
 
 
+POST_URL = re.compile(r"(?<![\w./-])(?:https?://|(?:www\.)?github\.com/)\S+", re.I)
+
+
 def post_urls(p):
     """Every URL attached to a post: expanded entity URLs plus raw t.co / text URLs."""
     out = []
     for u in ((p.get("entities") or {}).get("urls") or []):
         if isinstance(u, dict):
             out += [u.get("expanded_url") or "", u.get("url") or "", u.get("display_url") or ""]
-    out += re.findall(r"https?://\S+", p.get("text") or "")
+    out += POST_URL.findall(p.get("text") or "")
     return [u for u in out if u]
 
 
@@ -40,17 +43,25 @@ CONTEXT = re.compile(r"github|open[- ]source|\brepo\b|\bstars?\b|npm|\bpip\b|\bc
 def classify(p, owner, repo):
     """How a post points at the repo. 'url' and 'owner/repo' are sure; 'name+context' is likely;
     'name-only' is ambiguous; 'no-match' means the post does not contain the term at all."""
-    text = (p.get("text") or "")
-    low = text.lower()
-    full = f"github.com/{owner}/{repo}".lower()
-    if any(full in u.lower() for u in post_urls(p)):
+    text = p.get("text") or ""
+    urls = post_urls(p)
+    path = re.escape(f"{owner}/{repo}")
+    direct = re.compile(r"(?:https?://)?(?:www\.)?github\.com/" + path + r"(?:\.git)?(?:[/?#]|$)", re.I)
+    if any(direct.match(u.rstrip(".,!?;:)]}>")) for u in urls):
         return "url"
-    if f"{owner}/{repo}".lower() in low:
+
+    # A different link must not supply either a name or its context.
+    prose = POST_URL.sub(" ", text)
+    left, right = r"(?<![\w./-])", r"(?![\w-]|\.[\w.-])"
+    if re.search(left + path + right, prose, re.I):
         return "owner/repo"
-    name_re = re.compile(re.escape(repo).replace(r"\-", r"[-_ ]?"), re.I)
-    if name_re.search(text):
-        return "name+context" if (CONTEXT.search(text) or owner.lower().split("-")[0] in low) else "name-only"
-    if any("x.com/i/article/" in u for u in post_urls(p)):
+    name = re.escape(repo).replace(r"\-", r"[-_ ]?")
+    context, mentions = re.subn(left + name + right, " ", prose, flags=re.I)
+    if mentions:
+        stem = owner.split("-")[0]
+        owner_present = stem and re.search(left + re.escape(stem) + right, context, re.I)
+        return "name+context" if CONTEXT.search(context) or owner_present else "name-only"
+    if any("x.com/i/article/" in u for u in urls):
         return "x-article"  # long-form X Article: body not in the result, term cannot be checked
     return "no-match"
 
