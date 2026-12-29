@@ -144,6 +144,7 @@ These examples demonstrate how to use the Desearch SDK to perform various types 
 - [Podcast Guest Shortlist](podcast-guest-shortlist/README.md): Saved prompt and Python CLI that builds a podcast guest shortlist from public X posts and web pages with the Desearch API.
 - [TikTok Comments Export](tiktok-comments-export/README.md): export public comments from TikTok videos to one clean CSV.
 - [Tweet Search Web App](tweet-search-web-app/): one-page web app to search X posts with filters and export CSV.
+- [X Search Tutorial Snippets](x-search-tutorials/README.md): the curl and Python blocks from the Desearch tutorials on old tweets, a tweet search web app and hashtag search, one runnable file per block.
 - [Reddit Search (MCP)](reddit-search-mcp/README.md): Saved prompt and Python CLI that searches Reddit threads on a topic through the Desearch MCP ai-search tool and prints links, a short summary and the cost.
 - [arXiv Paper Search to CSV](arxiv-paper-search-csv/README.md): search arXiv papers by topic and export one clean, deduplicated CSV.
 - [X User Lookup App](x-user-lookup-app/): look up an X account's recent posts in a small web app or CLI and export CSV.
