@@ -48,6 +48,10 @@ Run [`python3 langchain_desearch_rag.py`](langchain_desearch_rag.py) after `pip 
 
 Run [`python3 openai_function_calling.py`](openai_function_calling.py) after `pip install openai requests python-dotenv rich`. It gives an OpenAI chat model the Desearch web search (`POST /search`) as a tool, runs the search when the model asks for it and prints the answer. Press Enter on an empty line to quit. It needs `DESEARCH_API_KEY` and `OPENAI_API_KEY`.
 
+### 2e. Give a Claude model web search with tool use
+
+Run [`python3 claude_function_calling.py`](claude_function_calling.py) after `pip install anthropic requests python-dotenv rich`. It gives a Claude model the Desearch web search (`POST /search`) as a tool, runs the search when the model asks for it, sends the results back as a `tool_result` and prints the answer. Press Enter on an empty line to quit. It needs `DESEARCH_API_KEY` and `ANTHROPIC_API_KEY`.
+
 ### 3. Basic Twitter Search
 
 The Basic Twitter Search allows you to search for tweets based on specific criteria:
