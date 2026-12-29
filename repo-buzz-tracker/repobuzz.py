@@ -1,6 +1,6 @@
 """Repo Buzz Tracker: public X posts and web pages Desearch returned for one GitHub repo.
 
-python repobuzz.py heygen-com/hyperframes --days 14
+python repobuzz.py python/cpython --days 14
 """
 import argparse, datetime as dt, json, os, pathlib, sys, time, urllib.error, urllib.parse, urllib.request
 import core
@@ -49,10 +49,12 @@ class Client:
         except ValueError:
             parsed = None
         items = len(parsed) if isinstance(parsed, list) else None
-        if isinstance(parsed, dict) and "search_results" in parsed:
-            items = len(parsed.get("search_results") or [])
+        if isinstance(parsed, dict) and "results" in parsed:
+            items = len(parsed.get("results") or [])
         bill = {k: v for k, v in hd.items() if k.lower().startswith("x-desearch")}
         cost, src = core.cost_of(bill, items if path == "/twitter" and st == 200 else None)
+        if path == "/search" and isinstance(parsed, dict) and parsed.get("cost_usd") is not None:
+            cost, src = float(parsed["cost_usd"]), "response"
         self.total += cost
         rec = {"n": self.n, "tag": tag, "ts": ts, "method": method, "url": url, "body": body, "status": st,
                "latency_s": lat, "items": items, "billing_headers": bill, "cost_usd": cost, "cost_source": src}
@@ -75,9 +77,11 @@ def run(a):
     for qname, q in queries.items():
         for sort in ("Latest", "Top"):
             st, res = c.call("GET", "/twitter", f"x-{qname}-{sort.lower()}",
-                             {"query": q, "sort": sort, "start_date": start, "count": a.count})
-            posts = res if st == 200 and isinstance(res, list) else []
-            stats = {"query_name": qname, "query": q, "sort": sort, "status": st, "count": a.count, "returned": len(posts),
+                             {"query": q, "sort": sort, "start_date": start})
+            if st != 200 or not isinstance(res, list):
+                raise SystemExit(f"X Search failed (HTTP {st})")
+            posts = res
+            stats = {"query_name": qname, "query": q, "sort": sort, "status": st, "returned": len(posts),
                      "before_start": sum(1 for p in posts if core.created(p) and core.created(p).date().isoformat() < start),
                      "match": {}}
             for p in posts:
@@ -99,16 +103,18 @@ def run(a):
                             "reply_count_on_post": p.get("reply_count"),
                             "not_replies_to_post": sum(1 for r in rs if str(r.get("in_reply_to_status_id")) != str(p["id"])
                                                        and str(r.get("conversation_id")) != str(p["id"]))})
-    st, res = c.call("POST", "/desearch/ai/search/links/web", "links-web",
-                     body={"prompt": a.web_prompt or f"{owner}/{repo} github", "tools": ["web"], "count": 10})
-    web = (res or {}).get("search_results") or [] if st == 200 and isinstance(res, dict) else []
+    st, res = c.call("POST", "/search", "search",
+                     body={"query": a.web_prompt or f"{owner}/{repo} github", "count": 10})
+    if st != 200 or not isinstance(res, dict) or not isinstance(res.get("results"), list):
+        raise SystemExit(f"Search failed (HTTP {st})")
+    web = res["results"]
     for w in web:
         w["_match"] = core.web_match(w, owner, repo)
     rs = core.rows(kept, web, owner)
     (out / "mentions.csv").write_text(core.to_csv(rs))
     gen = dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
     (out / "buzz.md").write_text(core.buzz_md(owner, repo, start, kept, top3, replies, web, gen))
-    snap = {"repo": f"{owner}/{repo}", "start_date": start, "generated": gen, "passes": passes, "replies": reply_stats,
+    snap = {"strict": a.strict, "repo": f"{owner}/{repo}", "start_date": start, "generated": gen, "passes": passes, "replies": reply_stats,
             "unique_posts": len(seen), "dropped_before_start": dropped_edge, "kept": len(kept),
             "match_totals": {m: sum(1 for p in seen.values() if p["_match"] == m) for m in
                              ("url", "owner/repo", "name+context", "name-only", "x-article", "no-match")},
@@ -132,11 +138,14 @@ def render(run_dir):
                 cur["_found_by"].add(r["tag"][2:])
         elif r["tag"].startswith("replies-"):
             replies[r["tag"][8:]] = r["response"] if isinstance(r["response"], list) else []
+        elif r["tag"] == "search" and isinstance(r["response"], dict):
+            web = r["response"].get("results") or []
         elif r["tag"] == "links-web" and isinstance(r["response"], dict):
             web = r["response"].get("search_results") or []
     for w in web:
         w["_match"] = core.web_match(w, owner, repo)
-    kept = [p for p in seen.values() if p["_match"] in core.KEEP and core.in_window(p, start)]
+    keep = core.STRICT if snap.get("strict") else core.KEEP
+    kept = [p for p in seen.values() if p["_match"] in keep and core.in_window(p, start)]
     top3 = [seen[i] for i in replies if i in seen]
     (d / "mentions.csv").write_text(core.to_csv(core.rows(kept, web, owner)))
     (d / "buzz.md").write_text(core.buzz_md(owner, repo, start, kept, top3, replies, web, snap["generated"]))
@@ -149,10 +158,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("repo", help="owner/repo or a github.com URL")
     ap.add_argument("--days", type=int, default=14)
-    ap.add_argument("--count", type=int, default=50, help="posts per X Search pass")
     ap.add_argument("--replies", type=int, default=20)
     ap.add_argument("--out", default="runs")
-    ap.add_argument("--web-prompt", help='links/web prompt (default "<owner>/<repo> github")')
+    ap.add_argument("--web-prompt", help='Search query (default "<owner>/<repo> github")')
     ap.add_argument("--strict", action="store_true", help="drop posts that only name the repo without repo words")
     run(ap.parse_args(argv))
 

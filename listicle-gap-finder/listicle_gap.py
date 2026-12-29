@@ -14,7 +14,7 @@ Usage:
 
 Endpoints:
     GET  /web?query=&start=                      ranked web results (title, link, snippet)
-    POST /desearch/ai/search/links/web           {"prompt", "tools": ["web"], "count"}  second list of links
+    POST /search           {"query", "count"}  ranked pages
     GET  /web/extract?url=&format=text&js=false  page text, used to count brand mentions
 """
 import argparse, concurrent.futures as cf, datetime as dt, json, os, re, sys, time
@@ -46,34 +46,39 @@ class Client:
     def _log(self, kind, target, r, lat, items, attempt=1):
         cost = r.headers.get("X-Desearch-Cost-Usd") if r is not None else None
         uc = r.headers.get("X-Desearch-Usage-Count") if r is not None else None
+        if kind == "search" and r.ok:
+            cost = r.json().get("cost_usd", cost)
+            uc = r.json().get("usage_count", uc)
         row = {"ts": now_tb().isoformat(timespec="seconds"), "kind": kind, "target": target, "attempt": attempt,
                "status": r.status_code if r is not None else "error", "latency_s": lat, "items": items,
-               "usage_count": int(uc) if uc else None, "cost_usd": round(float(cost), 6) if cost else None}
+               "usage_count": int(uc) if uc else None, "cost_usd": round(float(cost), 6) if cost is not None else None}
         self.costs.append(row)
         print(f"  {kind:<8} {str(target)[:70]:<70} {row['status']} {lat:>5.2f}s items={items} cost={row['cost_usd']}", flush=True)
 
     def _search(self, kind, target, send, key):
-        """One search call; a 5xx answer is retried once after 2 s. Every attempt is logged."""
-        attempts = []
-        for attempt in (1, 2):
-            t0 = time.time()
-            r = send()
-            data = (r.json().get(key) or []) if r.ok else []
-            self._log(kind, target, r, round(time.time() - t0, 2), len(data), attempt)
-            attempts.append({"status": r.status_code, "error": None if r.ok else r.text[:300]})
-            if r.status_code < 500:
-                break
-            time.sleep(2)
-        return {"status": r.status_code, "results": data, "attempts": attempts}
+        t0 = time.time()
+        r = send()
+        data = r.json()[key] if r.ok else []
+        self._log(kind, target, r, round(time.time() - t0, 2), len(data))
+        r.raise_for_status()
+        return {"status": r.status_code, "results": data}
 
     def web(self, query, start):
         return self._search("web", f"{query} [start={start}]",
                             lambda: self.s.get(f"{BASE}/web", params={"query": query, "start": start}, timeout=120), "data")
 
     def links(self, query, count):
-        return self._search("links", f"{query} [count={count}]",
-                            lambda: self.s.post(f"{BASE}/desearch/ai/search/links/web",
-                                                json={"prompt": query, "tools": ["web"], "count": count}, timeout=180), "search_results")
+        response = self._search(
+            "search", query,
+            lambda: self.s.post(f"{BASE}/search", json={"query": query, "count": count}, timeout=120),
+            "results",
+        )
+        response["results"] = [
+            {"link": item["url"], "title": item.get("title") or "",
+             "snippet": " ".join(item.get("highlights") or [])}
+            for item in response["results"]
+        ]
+        return response
 
     def extract(self, url, attempt):
         t0 = time.time()
@@ -122,7 +127,7 @@ def collect(client, queries, starts, links_count):
 
 
 def candidates(raw):
-    """Merge SERP and links-only results into one row per page."""
+    """Merge SERP and Search results into one row per page."""
     pages = {}
     for q, by_start in raw["serp"].items():
         for s, resp in by_start.items():
@@ -162,9 +167,6 @@ def read_pages(client, pages, keys, workers=3):
 
     def one(k):
         tries = [client.extract(pages[k]["url"], 1)]
-        if not tries[0]["text"].strip() and tries[0]["status"] not in (400, 401, 402, 422):
-            time.sleep(1)
-            tries.append(client.extract(pages[k]["url"], 2))  # no text (empty 200 or 404 "No content found"): retry once, keep both attempts
         return k, tries
 
     with cf.ThreadPoolExecutor(workers) as ex:
@@ -248,6 +250,8 @@ def analyse(raw):
         row["brand_named"] = (counts[brand] or 0) > 0 if text else None
         row["gap"] = bool(text) and len(comp_named) >= 2 and not counts[brand] and owner == ""
         rows.append(row)
+    if not rows:
+        sys.exit("No results. Try a broader query.")
     df = pd.DataFrame(rows).sort_values(["gap", "competitors_named", "n_queries"], ascending=[False, False, False], na_position="last")
     return df, pd.DataFrame(ext_rows)
 
@@ -290,7 +294,7 @@ def write(raw, df, ext, costs, outdir):
              f"Made by [Desearch](https://desearch.ai). Data fetched {fetched:%Y-%m-%d %H:%M} Asia/Tbilisi.", "",
              f"- Queries: {len(raw['queries'])} ({'; '.join(raw['queries'])})",
              f"- Competitors tracked: {', '.join(comps)}",
-             f"- Unique pages found: {len(df)} (ranked results: {ts['serp']['results']}, links-only results: {ts['links']['results']})",
+             f"- Unique pages found: {len(df)} (ranked results: {ts['serp']['results']}, Search results: {ts['links']['results']})",
              f"- Pages read: {len(read)}; pages with text: {int((read.text_chars > 0).sum())}",
              f"- Pages naming {brand}: {int(read.brand_named.fillna(False).astype(bool).sum())}",
              f"- Gap pages (2+ competitors named, {brand} not named, not a competitor's own site): {len(gaps)}", ""]
@@ -310,7 +314,7 @@ def write(raw, df, ext, costs, outdir):
         lines += ["No gap pages in this run.", ""]
     if costs:
         c = pd.DataFrame(costs)
-        lines += ["## Cost", "", f"{len(c)} calls, ${c.cost_usd.fillna(0).sum():.4f} (sum of X-Desearch-Cost-Usd headers). "
+        lines += ["## Cost", "", f"{len(c)} calls, ${c.cost_usd.fillna(0).sum():.4f} (reported costs from Search and response headers). "
                   + ", ".join(f"{k}: {len(g)} calls ${g.cost_usd.fillna(0).sum():.4f}" for k, g in c.groupby("kind")), ""]
     open(f"{base}-gaps.md", "w").write("\n".join(lines))
     print(f"wrote {base}-gaps.md / -pages.csv / -extract-log.csv / -costs.csv / -mentions.png")
@@ -323,7 +327,7 @@ def main():
     ap.add_argument("-q", "--query", action="append", default=[])
     ap.add_argument("--queries-file")
     ap.add_argument("--start", default="0", help="comma separated GET /web start values, e.g. 0,20 (each call returned 20 results in testing)")
-    ap.add_argument("--links-count", type=int, default=10, help="links-only results per query (10-200; 0 = skip)")
+    ap.add_argument("--links-count", type=int, default=10, help="Search results per query (10, 15 or 20, 0 = skip)")
     ap.add_argument("--max-pages", type=int, default=40, help="pages to read with Extract")
     ap.add_argument("--out", default="output")
     ap.add_argument("--redact", default="", help="comma separated words to replace with [redacted] in saved files (titles, snippets)")
@@ -337,8 +341,8 @@ def main():
         queries = a.query + ([l.strip() for l in open(a.queries_file) if l.strip()] if a.queries_file else [])
         if not a.brand or not a.competitors or not queries:
             ap.error("give --brand, --competitors and at least one query")
-        if a.links_count and not 10 <= a.links_count <= 200:
-            ap.error("--links-count must be 0 or 10..200")
+        if a.links_count and a.links_count not in (10, 15, 20):
+            ap.error("--links-count must be 0, 10, 15 or 20")
         key = os.environ.get("DESEARCH_API_KEY") or sys.exit("Set DESEARCH_API_KEY (create a key at console.desearch.ai).")
         client = Client(key)
         comps = [c.strip() for c in a.competitors.split(",") if c.strip()]

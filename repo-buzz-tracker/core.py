@@ -24,13 +24,16 @@ def name_query(repo):
     return "(" + " OR ".join(f'"{a}"' for a in alts) + ")"
 
 
+POST_URL = re.compile(r"(?<![\w./-])(?:https?://|(?:www\.)?github\.com/)\S+", re.I)
+
+
 def post_urls(p):
     """Every URL attached to a post: expanded entity URLs plus raw t.co / text URLs."""
     out = []
     for u in ((p.get("entities") or {}).get("urls") or []):
         if isinstance(u, dict):
             out += [u.get("expanded_url") or "", u.get("url") or "", u.get("display_url") or ""]
-    out += re.findall(r"https?://\S+", p.get("text") or "")
+    out += POST_URL.findall(p.get("text") or "")
     return [u for u in out if u]
 
 
@@ -40,17 +43,25 @@ CONTEXT = re.compile(r"github|open[- ]source|\brepo\b|\bstars?\b|npm|\bpip\b|\bc
 def classify(p, owner, repo):
     """How a post points at the repo. 'url' and 'owner/repo' are sure; 'name+context' is likely;
     'name-only' is ambiguous; 'no-match' means the post does not contain the term at all."""
-    text = (p.get("text") or "")
-    low = text.lower()
-    full = f"github.com/{owner}/{repo}".lower()
-    if any(full in u.lower() for u in post_urls(p)):
+    text = p.get("text") or ""
+    urls = post_urls(p)
+    path = re.escape(f"{owner}/{repo}")
+    direct = re.compile(r"(?:https?://)?(?:www\.)?github\.com/" + path + r"(?:\.git)?(?:[/?#]|$)", re.I)
+    if any(direct.match(u.rstrip(".,!?;:)]}>")) for u in urls):
         return "url"
-    if f"{owner}/{repo}".lower() in low:
+
+    # A different link must not supply either a name or its context.
+    prose = POST_URL.sub(" ", text)
+    left, right = r"(?<![\w./-])", r"(?![\w-]|\.[\w.-])"
+    if re.search(left + path + right, prose, re.I):
         return "owner/repo"
-    name_re = re.compile(re.escape(repo).replace(r"\-", r"[-_ ]?"), re.I)
-    if name_re.search(text):
-        return "name+context" if (CONTEXT.search(text) or owner.lower().split("-")[0] in low) else "name-only"
-    if any("x.com/i/article/" in u for u in post_urls(p)):
+    name = re.escape(repo).replace(r"\-", r"[-_ ]?")
+    context, mentions = re.subn(left + name + right, " ", prose, flags=re.I)
+    if mentions:
+        stem = owner.split("-")[0]
+        owner_present = stem and re.search(left + re.escape(stem) + right, context, re.I)
+        return "name+context" if CONTEXT.search(context) or owner_present else "name-only"
+    if any("x.com/i/article/" in u for u in urls):
         return "x-article"  # long-form X Article: body not in the result, term cannot be checked
     return "no-match"
 
@@ -143,9 +154,9 @@ def rows(posts, web, owner):
                     "found_by": "+".join(sorted(p["_found_by"]))})
     out.sort(key=lambda r: r["date"], reverse=True)
     for w in web:
-        out.append({"date": "", "source": "web", "match": w["_match"], "author": re.sub(r"^www\.", "", re.sub(r"^https?://([^/]+).*", r"\1", w.get("link") or "")),
-                    "url": w.get("link") or "", "likes": "", "reposts": "", "replies": "",
-                    "snippet": scrub(w.get("title"))[:200], "found_by": "links/web"})
+        out.append({"date": "", "source": "web", "match": w["_match"], "author": re.sub(r"^www\.", "", re.sub(r"^https?://([^/]+).*", r"\1", w.get("url") or w.get("link") or "")),
+                    "url": w.get("url") or w.get("link") or "", "likes": "", "reposts": "", "replies": "",
+                    "snippet": scrub(w.get("title"))[:200], "found_by": "search"})
     return out
 
 
@@ -158,7 +169,7 @@ def to_csv(rs):
 
 
 def web_match(w, owner, repo):
-    blob = " ".join([w.get("link") or "", w.get("title") or "", w.get("snippet") or ""]).lower()
+    blob = " ".join([w.get("url") or w.get("link") or "", w.get("title") or "", w.get("snippet") or ""]).lower()
     if re.search(r"github\.com/" + re.escape(f"{owner}/{repo}".lower()) + r"(?![a-z0-9_.-])", blob):
         return "repo-page"
     if re.search(re.escape(repo.lower()) + r"(?![a-z0-9_-])", blob) or repo.lower().replace("-", " ") in blob:
@@ -172,7 +183,7 @@ def buzz_md(owner, repo, start, posts, top3, replies, web, generated):
         c = created(p)
         by_day.setdefault(c.strftime("%Y-%m-%d") if c else "unknown", []).append(p)
     L = [f"# Repo buzz: {owner}/{repo}", "",
-         f"Public posts and pages Desearch returned for `{owner}/{repo}` since {start} (generated {generated}).",
+         f"Public X posts since {start} and web results without a date filter for `{owner}/{repo}` (generated {generated}).",
          "Counts are what the search returned, not a full count of all posts. Tip: check post dates.", "",
          f"- X posts kept: **{len(posts)}** (a link to the repo, the `owner/repo` text, or the repo name; X Article posts whose text is not in the result are left out)",
          f"- Web pages returned: **{len(web)}**", "", "## Day by day", "",
@@ -195,6 +206,6 @@ def buzz_md(owner, repo, start, posts, top3, replies, web, generated):
         L.append("")
     L += ["## Web pages Desearch returned", ""]
     for w in web:
-        L.append(f"- [{mask(scrub(w.get('title'))) or w.get('link')}]({w.get('link')}) ({w['_match']})")
+        L.append(f"- [{mask(scrub(w.get('title'))) or w.get('url') or w.get('link')}]({w.get('url') or w.get('link')}) ({w['_match']})")
     L += ["", "Made by Desearch · https://desearch.ai", ""]
     return "\n".join(L)

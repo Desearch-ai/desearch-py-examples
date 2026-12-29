@@ -97,8 +97,10 @@ class FakeSession:
     def request(self, method, url, params=None, json=None, headers=None, timeout=None):
         assert headers["Authorization"] == "SECRETKEY123"
         if url.endswith(rc.LINKS_PATH):
-            res = [{"link": f"https://site{i}.com/p", "title": f"T{i}"} for i in range(3)]
-            return FakeResp(200, {"search_results": res}, "application/json", 0.004, 10)
+            assert method == "POST" and url.endswith("/search")
+            assert set(json) == {"query", "count"} and json["count"] in (10, 15, 20)
+            res = [{"url": f"https://site{i}.com/p", "title": f"T{i}"} for i in range(3)]
+            return FakeResp(200, {"results": res}, "application/json", 0.004, 10)
         u = params["url"]
         self.n[u] = self.n.get(u, 0) + 1
         if "site1" in u:
